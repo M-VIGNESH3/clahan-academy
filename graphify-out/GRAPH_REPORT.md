@@ -1,16 +1,16 @@
 # Graph Report - clahan academy  (2026-12-27)
 
 ## Corpus Check
-- 92 files · ~184,862 words
+- 92 files · ~185,471 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1965 nodes · 2170 edges · 166 communities (125 shown, 41 thin omitted)
+- 1969 nodes · 2174 edges · 166 communities (125 shown, 41 thin omitted)
 - Extraction: 93% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 133 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `59a11884`
+- Built from commit: `d5e98211`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -370,15 +370,15 @@ Nodes (13): analyze_frame(), AttemptTracker, download_cascade_if_missing(), Feed
 
 ### Community 34 - "Community 34"
 Cohesion: 0.16
-Nodes (18): Admin Service, Auth Service, Frontend Service, PostgreSQL, Proctoring Service, Redis, Student Service, Global OTP Bypass Code (333333) (+10 more)
+Nodes (17): Admin Service, Auth Service, Exam Service, Frontend Service, PostgreSQL, Redis, Student Service, Global OTP Bypass Code (333333) (+9 more)
 
 ### Community 35 - "Community 35"
-Cohesion: 0.11
-Nodes (16): ExamSubmissionController(), ExamSubmissionControllerProps, NavigationRuleSettings(), NavigationRuleSettingsProps, QuestionFooter(), QuestionFooterProps, SubmissionPolicySettings(), SubmissionPolicySettingsProps (+8 more)
+Cohesion: 0.09
+Nodes (19): SectionBuilder(), SectionBuilderProps, SectionItem, ImageViewerModal(), ImageViewerModalProps, NavigationRuleSettings(), NavigationRuleSettingsProps, QuestionFooter() (+11 more)
 
 ### Community 36 - "Community 36"
-Cohesion: 0.22
-Nodes (11): QuestionPreview(), QuestionPreviewProps, RichContentRenderer(), RichContentRendererProps, RichTextEditorProps, CodingQuestion, MCQQuestion, ContentBlock (+3 more)
+Cohesion: 0.17
+Nodes (12): CodingQuestionData, MCQQuestionData, QuestionInlineEditor(), QuestionInlineEditorProps, RichContentRendererProps, RichTextEditor(), RichTextEditorProps, CodingQuestion (+4 more)
 
 ### Community 37 - "Community 37"
 Cohesion: 0.11
@@ -389,8 +389,8 @@ Cohesion: 0.12
 Nodes (18): ArgoCD Application (clahan-academy), Push to Azure Container Registry, CI Build/Scan/Push Pipeline, Detect Changed Services Job, Snyk Vulnerability Scan, SonarCloud Quality Gate, Trivy Vulnerability Scan, Update Helm Values Job (+10 more)
 
 ### Community 39 - "Community 39"
-Cohesion: 0.12
-Nodes (17): AI-Assisted Grading Workflow, AI Service Hub, Exam Service, OCR Service, Ollama LLM Service, Real-Time Proctoring Workflow, YOLO v8 Object Detection Service, Azure AI Studio / OpenAI (+9 more)
+Cohesion: 0.18
+Nodes (12): AI Service Hub, OCR Service, Proctoring Service, Real-Time Proctoring Workflow, YOLO v8 Object Detection Service, Azure AI Studio / OpenAI, Azure GPU VM (NC-series), AI-Assisted Subjective Grading Workflow (+4 more)
 
 ### Community 40 - "Community 40"
 Cohesion: 0.28
@@ -589,8 +589,8 @@ Cohesion: 0.40
 Nodes (5): AssessmentTimingSettings(), AssessmentTimingSettingsProps, computeSectionTimingSummary(), SectionTimingItem, SectionTimingSummary
 
 ### Community 89 - "Community 89"
-Cohesion: 0.33
-Nodes (5): CodingQuestionData, MCQQuestionData, QuestionInlineEditor(), QuestionInlineEditorProps, RichTextEditor()
+Cohesion: 0.24
+Nodes (6): QuestionPreview(), QuestionPreviewProps, CODE_LINE_PATTERNS, RawSegment, RichContentRenderer(), GenericQuestion
 
 ### Community 90 - "Community 90"
 Cohesion: 0.40
@@ -631,10 +631,6 @@ Nodes (3): code:hcl (module "container_apps" {), Container Apps Module, Usage Ex
 ### Community 99 - "Community 99"
 Cohesion: 0.22
 Nodes (5): ErrorBoundaryProps, ErrorBoundaryState, QuestionErrorBoundary, SafeOptionRenderer(), SafeOptionRendererProps
-
-### Community 100 - "Community 100"
-Cohesion: 0.50
-Nodes (3): SectionBuilder(), SectionBuilderProps, SectionItem
 
 ### Community 101 - "Community 101"
 Cohesion: 0.50
@@ -692,6 +688,10 @@ Nodes (3): Prometheus/Grafana Monitoring Stack Launch, Grafana Service, Promethe
 Cohesion: 0.07
 Nodes (29): dependencies, bcryptjs, bullmq, cors, csv-parse, dotenv, express, express-rate-limit (+21 more)
 
+### Community 116 - "Community 116"
+Cohesion: 0.33
+Nodes (6): AI-Assisted Grading Workflow, Ollama LLM Service, Ollama Motivational Feedback Endpoint, Ollama Coding Question Generator, Ollama phi3 Model Pull, ollama-service Container
+
 ### Community 117 - "Community 117"
 Cohesion: 0.11
 Nodes (15): app, AuthenticatedRequest, pool, records, workbook, answer, buffer, dataLines (+7 more)
@@ -747,7 +747,7 @@ Nodes (3): ResultReportProps, ResultReportView(), formatTime()
   kubernetes/namespace.yaml · relation: rationale_for
 
 ## Knowledge Gaps
-- **1126 isolated node(s):** `build-and-push.sh script`, `copy-env-examples.sh script`, `deploy.sh script`, `allow`, `version` (+1121 more)
+- **1128 isolated node(s):** `build-and-push.sh script`, `copy-env-examples.sh script`, `deploy.sh script`, `allow`, `version` (+1123 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 

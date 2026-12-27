@@ -520,7 +520,7 @@ export default function App() {
     name: '', description: '', examType: 'mcq',
     durationMinutes: 60, cutoffPercentage: 50, allowedAttempts: 1, scheduleDate: getLocalDatetimeString(),
     windowOpenMinutes: 10,
-    collegeId: '', departmentId: '', departmentIds: [], batchId: '', trainerId: '', year: '1st Year',
+    collegeId: '', departmentId: '', departmentIds: [], batchId: '', trainerId: '', year: 'All Years',
     enableFaceDetection: true,
     enableSectionCutoff: false,
     mcqCutoffPercentage: 50,
@@ -11422,8 +11422,8 @@ export default function App() {
                                   {editingMcqId ? 'Edit Multiple Choice Question' : 'New Multiple Choice Question'}
                                 </h5>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-semibold text-muted-foreground">Question Stem</label>
-                                  <input type="text" value={mcqForm.question} onChange={e => setMcqForm({ ...mcqForm, question: e.target.value })} className="w-full p-2 border border-slate-200 dark:border-slate-800 rounded-lg text-xs bg-transparent mt-1 text-slate-900 dark:text-white" placeholder="What is the runtime complexity of binary search?" required={(!mcqForm.contentBlocks || mcqForm.contentBlocks.length === 0) && (!mcqForm.images || mcqForm.images.length === 0)} />
+                                  <label className="text-[10px] font-semibold text-muted-foreground">Question Stem (supports multi-line code)</label>
+                                  <textarea rows={4} value={mcqForm.question} onChange={e => setMcqForm({ ...mcqForm, question: e.target.value })} className="w-full p-2.5 border border-slate-200 dark:border-slate-800 rounded-lg text-xs bg-transparent mt-1 text-slate-900 dark:text-white font-mono whitespace-pre-wrap resize-y" placeholder="What is the output?&#10;print(1 + 2)" required={(!mcqForm.contentBlocks || mcqForm.contentBlocks.length === 0) && (!mcqForm.images || mcqForm.images.length === 0)} />
                                 </div>
 
                                 <div className="space-y-1">
@@ -11870,16 +11870,16 @@ export default function App() {
                                       />
                                     ) : (
                                       <div key={q.id} className="p-3 border border-slate-100 dark:border-slate-800 rounded-xl hover:bg-slate-50/50 dark:hover:bg-slate-900/20 flex justify-between items-start gap-4">
-                                        <div>
-                                          <div className="font-semibold text-xs flex items-center gap-2">
-                                            <span className="text-[10px] text-indigo-500 dark:text-indigo-400 font-extrabold">Q{idx + 1}.</span>
-                                            <span className="text-slate-900 dark:text-slate-100">{q.question}</span>
+                                        <div className="min-w-0 flex-1">
+                                          <div className="font-semibold text-xs flex items-start gap-2">
+                                            <span className="text-[10px] text-indigo-500 dark:text-indigo-400 font-extrabold shrink-0 pt-0.5">Q{idx + 1}.</span>
+                                            <span className={`text-slate-900 dark:text-slate-100 whitespace-pre-wrap break-words leading-relaxed ${q.question && q.question.includes('\n') ? 'font-mono bg-slate-100/70 dark:bg-slate-950/60 px-3 py-2 rounded-lg border border-slate-200/70 dark:border-slate-800 w-full' : ''}`}>{q.question}</span>
                                           </div>
-                                          <div className="grid grid-cols-2 gap-x-6 gap-y-1 mt-2 text-[10px] text-muted-foreground pl-4">
-                                            <div className={q.correct_answer === 'A' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : ''}>A: {q.option_a}</div>
-                                            <div className={q.correct_answer === 'B' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : ''}>B: {q.option_b}</div>
-                                            <div className={q.correct_answer === 'C' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : ''}>C: {q.option_c}</div>
-                                            <div className={q.correct_answer === 'D' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : ''}>D: {q.option_d}</div>
+                                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 mt-2.5 text-[11px] text-muted-foreground pl-5">
+                                            <div className={`whitespace-pre-wrap break-words ${q.correct_answer === 'A' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : ''}`}>A: {q.option_a}</div>
+                                            <div className={`whitespace-pre-wrap break-words ${q.correct_answer === 'B' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : ''}`}>B: {q.option_b}</div>
+                                            <div className={`whitespace-pre-wrap break-words ${q.correct_answer === 'C' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : ''}`}>C: {q.option_c}</div>
+                                            <div className={`whitespace-pre-wrap break-words ${q.correct_answer === 'D' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : ''}`}>D: {q.option_d}</div>
                                           </div>
                                           <div className="text-[9px] text-muted-foreground mt-2 pl-4 flex gap-4">
                                             <span>Correct Answer: <span className="font-bold text-indigo-600 dark:text-indigo-400">{q.correct_answer}</span></span>
@@ -12047,7 +12047,7 @@ export default function App() {
                         <div className="space-y-2">
                           {unassignedMcqs.map((q) => (
                             <div key={q.id} className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex justify-between items-center text-xs">
-                              <span className="text-slate-800 dark:text-slate-200">[MCQ] {q.question}</span>
+                              <span className="text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words font-mono">[MCQ] {q.question}</span>
                               <div className="flex gap-2">
                                 <select 
                                   onChange={async (e) => {
@@ -13617,36 +13617,44 @@ export default function App() {
                             </div>
                           </div>
                         )}
-                        <div className="p-4 md:p-6">
-                        <div className="w-full space-y-6 bg-slate-900 border border-white/10 rounded-2xl p-6 md:p-8 shadow-2xl">
+                        <div className="p-4 md:p-8 flex-1">
+                        <div className="max-w-4xl mx-auto w-full space-y-6 bg-slate-900/95 border border-white/10 rounded-2xl p-6 md:p-8 shadow-2xl">
                           <div className="flex flex-wrap justify-between items-center border-b border-white/10 pb-4 gap-4">
-                            <div className="flex items-center gap-3">
-                              <span className="px-3 py-1 bg-indigo-500/10 text-indigo-400 font-extrabold text-xs rounded-lg border border-indigo-500/20 uppercase tracking-wider">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <span className="px-3 py-1 bg-indigo-500/15 text-indigo-300 font-extrabold text-xs rounded-lg border border-indigo-500/30 uppercase tracking-wider">
                                 Question {activeQuestionIndex + 1} of {currentSectionQuestions.length}
                               </span>
                               <span className="px-2.5 py-1 bg-slate-800 text-slate-300 rounded-lg text-xs font-bold uppercase tracking-wider border border-white/5">
-                                Difficulty: {currentMcq.difficulty}
+                                {currentMcq.difficulty}
                               </span>
-                              <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-400 rounded-lg text-xs font-bold uppercase tracking-wider border border-emerald-500/20">
-                                MCQ Format
-                              </span>
+                              {mcqAnswers[currentMcq.id] && (
+                                <span className="px-2.5 py-1 bg-emerald-500/15 text-emerald-300 rounded-lg text-xs font-bold border border-emerald-500/30">
+                                  ✓ Answered ({mcqAnswers[currentMcq.id]})
+                                </span>
+                              )}
                             </div>
-                            <div className="text-xs text-slate-300 font-bold bg-slate-950 px-3 py-1.5 rounded-lg border border-white/5">
-                              Weight: <span className="text-emerald-400 font-extrabold">{currentMcq.marks || 1} Pt</span>
+                            <div className="text-xs text-slate-300 font-bold bg-slate-950 px-3 py-1.5 rounded-lg border border-white/10">
+                              Marks: <span className="text-emerald-400 font-extrabold">{currentMcq.marks || 1} Pt</span>
                             </div>
                           </div>
                           
                           {/* Question Text with Rich Content Renderer */}
-                          <RichContentRenderer 
-                            blocks={currentMcq.content_blocks} 
-                            rawText={currentMcq.question} 
-                            legacyImages={currentMcq.images} 
-                            onImageClick={(url, alt) => setLightboxImage({ url, alt })} 
-                          />
+                          <div className="rounded-xl bg-slate-950/40 border border-white/5 p-5">
+                            <RichContentRenderer 
+                              blocks={currentMcq.content_blocks} 
+                              rawText={currentMcq.question} 
+                              legacyImages={currentMcq.images} 
+                              onImageClick={(url, alt) => setLightboxImage({ url, alt })} 
+                            />
+                          </div>
 
                           {/* Safe MCQ Option Renderer */}
                           <QuestionErrorBoundary>
-                            <div className="grid grid-cols-1 gap-3 pt-2">
+                            <div className="space-y-3 pt-1">
+                              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">
+                                Choose the best answer
+                              </div>
+                              <div className="grid grid-cols-1 gap-3">
                               {(['A', 'B', 'C', 'D'] as const).map(opt => {
                                 const optionKey = `option_${opt.toLowerCase()}` as keyof MCQQuestion;
                                 const imageKey = `option_${opt.toLowerCase()}_image` as keyof MCQQuestion;
@@ -13666,6 +13674,7 @@ export default function App() {
                                   />
                                 );
                               })}
+                              </div>
                             </div>
                           </QuestionErrorBoundary>
 
@@ -14753,12 +14762,12 @@ export default function App() {
                 <div className="space-y-3">
                   {detailedResult.mcqResponses.map((res: any, idx: number) => (
                     <div key={idx} className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-xs">
-                      <p className="font-bold">{idx + 1}. {res.question}</p>
-                      <div className="grid grid-cols-2 gap-2 mt-3 text-muted-foreground">
-                        <p>Option A: {res.option_a}</p>
-                        <p>Option B: {res.option_b}</p>
-                        <p>Option C: {res.option_c}</p>
-                        <p>Option D: {res.option_d}</p>
+                      <p className="font-bold whitespace-pre-wrap break-words leading-relaxed">{idx + 1}. {res.question}</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-muted-foreground">
+                        <p className="whitespace-pre-wrap break-words">Option A: {res.option_a}</p>
+                        <p className="whitespace-pre-wrap break-words">Option B: {res.option_b}</p>
+                        <p className="whitespace-pre-wrap break-words">Option C: {res.option_c}</p>
+                        <p className="whitespace-pre-wrap break-words">Option D: {res.option_d}</p>
                       </div>
                       <div className="flex items-center gap-6 mt-4 pt-3 border-t text-[10px] font-bold">
                         <span className={res.is_correct ? 'text-emerald-500' : 'text-rose-500'}>

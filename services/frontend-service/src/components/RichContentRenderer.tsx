@@ -10,6 +10,108 @@ interface RichContentRendererProps {
   className?: string;
 }
 
+interface RawSegment {
+  type: 'text' | 'code';
+  content: string;
+  language?: string;
+}
+
+const CODE_LINE_PATTERNS = [
+  /^\s{2,}\S/, // Indented line (2+ spaces)
+  /^\t+\S/, // Tab-indented line
+  /^(def|class|async\s+def|for|while|if|elif|else:|try:|except|finally:|with|return|yield|import|from|lambda|print\s*\(|input\s*\(|#include|using\s+namespace|int\s+main|public\s+|private\s+|protected\s+|static\s+|void\s+|function\s+|const\s+|let\s+|var\s+|console\.log|SELECT\s+|INSERT\s+|UPDATE\s+|DELETE\s+|CREATE\s+TABLE)\b/,
+  /^[A-Za-z_][A-Za-z0-9_.]*(\[[^\]]*\])*\s*(\+|-|\*|\/|\/\/|%|==|!=|<=|>=|=)\s*.+/,
+  /^[A-Za-z_][A-Za-z0-9_.]*\(.*\)\s*$/,
+  /^@[A-Za-z_][A-Za-z0-9_.]*(\(.*\))?\s*$/,
+  /^[\{\}\[\]\(\);]+$/
+];
+
+function isProbableCodeLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed) return false;
+  // Normal English sentences ending with '?' or '.' that don't start with code keywords are prose
+  if (/^(what|which|find|choose|select|predict|identify|how|why|when|where|in\s+the|given|consider|suppose|assume|calculate|determine|evaluate)\b/i.test(trimmed) && !/[;{}]|^\s*(print|def|for|while|if)\b/.test(trimmed)) {
+    return false;
+  }
+  return CODE_LINE_PATTERNS.some(rx => rx.test(line));
+}
+
+function parseRawTextSegments(raw: string): RawSegment[] {
+  const normalized = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const segments: RawSegment[] = [];
+
+  // Handle explicit ```lang ... ``` fenced blocks first
+  const fenceRegex = /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  const pushUnfenced = (chunk: string) => {
+    if (!chunk.trim()) return;
+    const lines = chunk.split('\n');
+    let textBuf: string[] = [];
+    let codeBuf: string[] = [];
+
+    const flushText = () => {
+      const joined = textBuf.join('\n').trim();
+      if (joined) segments.push({ type: 'text', content: joined });
+      textBuf = [];
+    };
+    const flushCode = () => {
+      // Preserve leading spaces inside code lines while trimming outer blank lines
+      while (codeBuf.length > 0 && !codeBuf[0].trim()) codeBuf.shift();
+      while (codeBuf.length > 0 && !codeBuf[codeBuf.length - 1].trim()) codeBuf.pop();
+      if (codeBuf.length > 0) segments.push({ type: 'code', content: codeBuf.join('\n') });
+      codeBuf = [];
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (!line.trim()) {
+        if (codeBuf.length > 0) {
+          // Keep blank line inside code only if next non-empty line is also code
+          const nextNonEmpty = lines.slice(i + 1).find(l => l.trim().length > 0);
+          if (nextNonEmpty && isProbableCodeLine(nextNonEmpty)) {
+            codeBuf.push('');
+          } else {
+            flushCode();
+          }
+        } else if (textBuf.length > 0) {
+          textBuf.push('');
+        }
+        continue;
+      }
+
+      if (isProbableCodeLine(line)) {
+        flushText();
+        codeBuf.push(line);
+      } else {
+        flushCode();
+        textBuf.push(line);
+      }
+    }
+    flushCode();
+    flushText();
+  };
+
+  while ((match = fenceRegex.exec(normalized)) !== null) {
+    if (match.index > lastIndex) {
+      pushUnfenced(normalized.slice(lastIndex, match.index));
+    }
+    segments.push({
+      type: 'code',
+      language: match[1] || 'Code Snippet',
+      content: match[2].replace(/^\n+|\n+$/g, '')
+    });
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < normalized.length) {
+    pushUnfenced(normalized.slice(lastIndex));
+  }
+
+  return segments.length > 0 ? segments : [{ type: 'text', content: normalized }];
+}
+
 export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
   blocks,
   rawText,
@@ -181,13 +283,57 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
   }
 
   // 2. Legacy Fallback: rawText string & attached legacyImages array
+  const rawSegments = React.useMemo(
+    () => (rawText ? parseRawTextSegments(rawText) : []),
+    [rawText]
+  );
+
   return (
     <div className={`space-y-4 ${className}`}>
-      {rawText && (
-        <div className="text-sm md:text-base text-slate-100 leading-relaxed whitespace-pre-wrap font-sans">
-          {rawText}
-        </div>
-      )}
+      {rawSegments.map((seg, idx) => {
+        if (seg.type === 'code') {
+          const codeLines = seg.content.split('\n');
+          return (
+            <div
+              key={`raw-code-${idx}`}
+              className="rounded-xl border border-indigo-500/25 bg-slate-950/95 overflow-hidden shadow-lg"
+            >
+              <div className="px-4 py-2 bg-slate-900/90 border-b border-white/10 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-indigo-300">
+                <span className="flex items-center gap-1.5">
+                  <Terminal className="h-3.5 w-3.5 text-indigo-400" />
+                  {seg.language || 'Code Snippet'}
+                </span>
+                <span className="text-slate-500 font-mono">{codeLines.length} {codeLines.length === 1 ? 'line' : 'lines'}</span>
+              </div>
+              <div className="p-4 overflow-x-auto">
+                <table className="w-full border-collapse font-mono text-[13px] md:text-sm leading-6">
+                  <tbody>
+                    {codeLines.map((ln, lineIdx) => (
+                      <tr key={lineIdx} className="hover:bg-white/[0.03]">
+                        <td className="select-none pr-4 text-right text-slate-600 w-7 align-top font-mono text-xs">
+                          {lineIdx + 1}
+                        </td>
+                        <td className="text-emerald-300 whitespace-pre align-top">
+                          {ln.length > 0 ? ln : ' '}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div
+            key={`raw-text-${idx}`}
+            className="text-[15px] md:text-base text-slate-100 leading-7 whitespace-pre-wrap font-sans tracking-[0.01em]"
+          >
+            {seg.content}
+          </div>
+        );
+      })}
 
       {parsedImages && parsedImages.length > 0 && (
         <div className="flex flex-wrap gap-4 pt-2">

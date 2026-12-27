@@ -136,7 +136,7 @@ export const QuestionPreview: React.FC<QuestionPreviewProps> = ({
                       </span>
                       
                       <div className="flex-1 space-y-1">
-                        {txt && <span className="block font-medium">{txt}</span>}
+                        {txt && <span className="block font-medium whitespace-pre-wrap break-words">{txt}</span>}
                         {img && (
                           <img 
                             src={img} 

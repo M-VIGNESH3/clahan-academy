@@ -79,27 +79,32 @@ export const SafeOptionRenderer: React.FC<SafeOptionRendererProps> = ({
   const hasText = optionText !== undefined && optionText !== null && String(optionText).trim().length > 0;
   const hasImage = optionImage !== undefined && optionImage !== null && String(optionImage).trim().length > 0 && !imageError;
 
+  const textStr = hasText ? String(optionText) : '';
+  const looksLikeCodeOrStructured =
+    textStr.includes('\n') ||
+    /[\[\]{}()]|=>|::|==|!=|<=|>=|print\(|None|True|False/.test(textStr);
+
   return (
     <button
       type="button"
       onClick={onSelect}
       disabled={isDisabled}
-      className={`w-full text-left p-4 rounded-xl text-xs md:text-sm font-medium transition-all border flex items-start md:items-center gap-4 ${
+      className={`group w-full text-left p-4 rounded-xl text-xs md:text-sm font-medium transition-all border flex items-start gap-4 ${
         isSelected
-          ? 'bg-indigo-600/30 border-indigo-500 text-white shadow-lg shadow-indigo-600/15 ring-2 ring-indigo-500/40 font-bold'
-          : 'bg-slate-950 border-white/5 text-slate-300 hover:border-white/20 hover:bg-slate-800'
-      } ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+          ? 'bg-indigo-600/25 border-indigo-400 text-white shadow-lg shadow-indigo-600/15 ring-2 ring-indigo-500/40 font-semibold'
+          : 'bg-slate-950/90 border-white/10 text-slate-200 hover:border-indigo-400/50 hover:bg-slate-800/80'
+      } ${isDisabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
     >
-      <span className={`h-7 w-7 rounded-lg flex items-center justify-center border font-mono font-black text-xs transition-colors flex-shrink-0 mt-0.5 md:mt-0 ${
-        isSelected ? 'bg-indigo-500 text-white border-transparent' : 'bg-slate-900 border-white/10 text-slate-400'
+      <span className={`h-7 w-7 rounded-lg flex items-center justify-center border font-mono font-black text-xs transition-colors flex-shrink-0 mt-0.5 ${
+        isSelected ? 'bg-indigo-500 text-white border-transparent shadow-sm' : 'bg-slate-900 border-white/15 text-slate-400 group-hover:text-white group-hover:border-indigo-400/50'
       }`}>
         {label}
       </span>
 
-      <div className="flex-1 space-y-2 overflow-hidden">
+      <div className="flex-1 space-y-2 overflow-hidden min-w-0">
         {hasText && (
-          <span className="block leading-relaxed break-words font-sans">
-            {String(optionText)}
+          <span className={`block leading-relaxed whitespace-pre-wrap break-words ${looksLikeCodeOrStructured ? 'font-mono text-[13px] md:text-sm text-slate-100' : 'font-sans'}`}>
+            {textStr}
           </span>
         )}
 
@@ -138,6 +143,14 @@ export const SafeOptionRenderer: React.FC<SafeOptionRendererProps> = ({
           </span>
         )}
       </div>
+
+      <span className={`ml-auto shrink-0 h-5 w-5 rounded-full border flex items-center justify-center text-[10px] font-bold mt-0.5 transition-all ${
+        isSelected
+          ? 'bg-indigo-500 border-indigo-400 text-white'
+          : 'border-white/15 bg-slate-900/60 text-transparent group-hover:border-white/30'
+      }`}>
+        ✓
+      </span>
     </button>
   );
 };

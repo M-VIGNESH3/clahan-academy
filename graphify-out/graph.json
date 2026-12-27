@@ -4964,7 +4964,7 @@
       "source_file": "services/frontend-service/src/components/ImageViewerModal.tsx",
       "source_location": "L1",
       "id": "services_frontend_service_src_components_imageviewermodal_tsx",
-      "community": 116,
+      "community": 35,
       "norm_label": "imageviewermodal.tsx"
     },
     {
@@ -4973,7 +4973,7 @@
       "source_file": "services/frontend-service/src/components/ImageViewerModal.tsx",
       "source_location": "L4",
       "id": "components_imageviewermodal_imageviewermodalprops",
-      "community": 116,
+      "community": 35,
       "norm_label": "imageviewermodalprops"
     },
     {
@@ -4982,7 +4982,7 @@
       "source_file": "services/frontend-service/src/components/ImageViewerModal.tsx",
       "source_location": "L10",
       "id": "components_imageviewermodal_imageviewermodal",
-      "community": 116,
+      "community": 35,
       "norm_label": "imageviewermodal()"
     },
     {
@@ -5045,7 +5045,7 @@
       "source_file": "services/frontend-service/src/components/QuestionInlineEditor.tsx",
       "source_location": "L1",
       "id": "services_frontend_service_src_components_questioninlineeditor_tsx",
-      "community": 89,
+      "community": 36,
       "norm_label": "questioninlineeditor.tsx"
     },
     {
@@ -5054,7 +5054,7 @@
       "source_file": "services/frontend-service/src/components/QuestionInlineEditor.tsx",
       "source_location": "L5",
       "id": "components_questioninlineeditor_mcqquestiondata",
-      "community": 89,
+      "community": 36,
       "norm_label": "mcqquestiondata"
     },
     {
@@ -5063,7 +5063,7 @@
       "source_file": "services/frontend-service/src/components/QuestionInlineEditor.tsx",
       "source_location": "L23",
       "id": "components_questioninlineeditor_codingquestiondata",
-      "community": 89,
+      "community": 36,
       "norm_label": "codingquestiondata"
     },
     {
@@ -5072,7 +5072,7 @@
       "source_file": "services/frontend-service/src/components/QuestionInlineEditor.tsx",
       "source_location": "L38",
       "id": "components_questioninlineeditor_questioninlineeditorprops",
-      "community": 89,
+      "community": 36,
       "norm_label": "questioninlineeditorprops"
     },
     {
@@ -5081,7 +5081,7 @@
       "source_file": "services/frontend-service/src/components/QuestionInlineEditor.tsx",
       "source_location": "L45",
       "id": "components_questioninlineeditor_questioninlineeditor",
-      "community": 89,
+      "community": 36,
       "norm_label": "questioninlineeditor()"
     },
     {
@@ -5090,7 +5090,7 @@
       "source_file": "services/frontend-service/src/components/QuestionPreview.tsx",
       "source_location": "L1",
       "id": "services_frontend_service_src_components_questionpreview_tsx",
-      "community": 36,
+      "community": 89,
       "norm_label": "questionpreview.tsx"
     },
     {
@@ -5099,7 +5099,7 @@
       "source_file": "services/frontend-service/src/components/QuestionPreview.tsx",
       "source_location": "L6",
       "id": "components_questionpreview_questionpreviewprops",
-      "community": 36,
+      "community": 89,
       "norm_label": "questionpreviewprops"
     },
     {
@@ -5108,7 +5108,7 @@
       "source_file": "services/frontend-service/src/components/QuestionPreview.tsx",
       "source_location": "L12",
       "id": "components_questionpreview_questionpreview",
-      "community": 36,
+      "community": 89,
       "norm_label": "questionpreview()"
     },
     {
@@ -5144,7 +5144,7 @@
       "source_file": "services/frontend-service/src/components/RichContentRenderer.tsx",
       "source_location": "L1",
       "id": "services_frontend_service_src_components_richcontentrenderer_tsx",
-      "community": 36,
+      "community": 89,
       "norm_label": "richcontentrenderer.tsx"
     },
     {
@@ -5157,12 +5157,48 @@
       "norm_label": "richcontentrendererprops"
     },
     {
-      "label": "RichContentRenderer()",
+      "label": "RawSegment",
       "file_type": "code",
       "source_file": "services/frontend-service/src/components/RichContentRenderer.tsx",
       "source_location": "L13",
+      "id": "components_richcontentrenderer_rawsegment",
+      "community": 89,
+      "norm_label": "rawsegment"
+    },
+    {
+      "label": "CODE_LINE_PATTERNS",
+      "file_type": "code",
+      "source_file": "services/frontend-service/src/components/RichContentRenderer.tsx",
+      "source_location": "L19",
+      "id": "components_richcontentrenderer_code_line_patterns",
+      "community": 89,
+      "norm_label": "code_line_patterns"
+    },
+    {
+      "label": "isProbableCodeLine()",
+      "file_type": "code",
+      "source_file": "services/frontend-service/src/components/RichContentRenderer.tsx",
+      "source_location": "L29",
+      "id": "components_richcontentrenderer_isprobablecodeline",
+      "community": 89,
+      "norm_label": "isprobablecodeline()"
+    },
+    {
+      "label": "parseRawTextSegments()",
+      "file_type": "code",
+      "source_file": "services/frontend-service/src/components/RichContentRenderer.tsx",
+      "source_location": "L39",
+      "id": "components_richcontentrenderer_parserawtextsegments",
+      "community": 89,
+      "norm_label": "parserawtextsegments()"
+    },
+    {
+      "label": "RichContentRenderer()",
+      "file_type": "code",
+      "source_file": "services/frontend-service/src/components/RichContentRenderer.tsx",
+      "source_location": "L115",
       "id": "components_richcontentrenderer_richcontentrenderer",
-      "community": 36,
+      "community": 89,
       "norm_label": "richcontentrenderer()"
     },
     {
@@ -5189,7 +5225,7 @@
       "source_file": "services/frontend-service/src/components/RichTextEditor.tsx",
       "source_location": "L14",
       "id": "components_richtexteditor_richtexteditor",
-      "community": 89,
+      "community": 36,
       "norm_label": "richtexteditor()"
     },
     {
@@ -5288,7 +5324,7 @@
       "source_file": "services/frontend-service/src/components/assessment/ExamSubmissionController.tsx",
       "source_location": "L1",
       "id": "services_frontend_service_src_components_assessment_examsubmissioncontroller_tsx",
-      "community": 35,
+      "community": 100,
       "norm_label": "examsubmissioncontroller.tsx"
     },
     {
@@ -5297,7 +5333,7 @@
       "source_file": "services/frontend-service/src/components/assessment/ExamSubmissionController.tsx",
       "source_location": "L4",
       "id": "assessment_examsubmissioncontroller_examsubmissioncontrollerprops",
-      "community": 35,
+      "community": 100,
       "norm_label": "examsubmissioncontrollerprops"
     },
     {
@@ -5306,7 +5342,7 @@
       "source_file": "services/frontend-service/src/components/assessment/ExamSubmissionController.tsx",
       "source_location": "L10",
       "id": "assessment_examsubmissioncontroller_examsubmissioncontroller",
-      "community": 35,
+      "community": 100,
       "norm_label": "examsubmissioncontroller()"
     },
     {
@@ -5423,7 +5459,7 @@
       "source_file": "services/frontend-service/src/components/assessment/SectionBuilder.tsx",
       "source_location": "L1",
       "id": "services_frontend_service_src_components_assessment_sectionbuilder_tsx",
-      "community": 100,
+      "community": 35,
       "norm_label": "sectionbuilder.tsx"
     },
     {
@@ -5432,7 +5468,7 @@
       "source_file": "services/frontend-service/src/components/assessment/SectionBuilder.tsx",
       "source_location": "L4",
       "id": "assessment_sectionbuilder_sectionitem",
-      "community": 100,
+      "community": 35,
       "norm_label": "sectionitem"
     },
     {
@@ -5441,7 +5477,7 @@
       "source_file": "services/frontend-service/src/components/assessment/SectionBuilder.tsx",
       "source_location": "L19",
       "id": "assessment_sectionbuilder_sectionbuilderprops",
-      "community": 100,
+      "community": 35,
       "norm_label": "sectionbuilderprops"
     },
     {
@@ -5450,7 +5486,7 @@
       "source_file": "services/frontend-service/src/components/assessment/SectionBuilder.tsx",
       "source_location": "L27",
       "id": "assessment_sectionbuilder_sectionbuilder",
-      "community": 100,
+      "community": 35,
       "norm_label": "sectionbuilder()"
     },
     {
@@ -5495,7 +5531,7 @@
       "source_file": "services/frontend-service/src/types/richQuestion.ts",
       "source_location": "L30",
       "id": "types_richquestion_genericquestion",
-      "community": 36,
+      "community": 89,
       "norm_label": "genericquestion"
     },
     {
@@ -14173,7 +14209,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 39,
+      "community": 34,
       "norm_label": "exam service",
       "id": "application_architecture_exam_service"
     },
@@ -14186,7 +14222,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 34,
+      "community": 39,
       "norm_label": "proctoring service",
       "id": "application_architecture_proctoring_service"
     },
@@ -14225,7 +14261,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 39,
+      "community": 116,
       "norm_label": "ollama llm service",
       "id": "application_architecture_ollama_service"
     },
@@ -14303,7 +14339,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 39,
+      "community": 116,
       "norm_label": "ai-assisted grading workflow",
       "id": "application_architecture_ai_grading_workflow"
     },
@@ -15031,7 +15067,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 39,
+      "community": 116,
       "norm_label": "ollama motivational feedback endpoint",
       "id": "complete_documentation_ollama_motivational_feedback"
     },
@@ -15044,7 +15080,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 39,
+      "community": 116,
       "norm_label": "ollama coding question generator",
       "id": "complete_documentation_ollama_question_generator"
     },
@@ -15161,7 +15197,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 39,
+      "community": 116,
       "norm_label": "ollama phi3 model pull",
       "id": "deploy_new_vm_ollama_pull_model"
     },
@@ -15395,7 +15431,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 39,
+      "community": 116,
       "norm_label": "ollama-service container",
       "id": "docker_compose_ollama_service"
     },
@@ -15486,7 +15522,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 34,
+      "community": 39,
       "norm_label": "hardcoded proctoring limits extraction",
       "id": "environment_migration_report_hardcoded_values_removed"
     },
@@ -21326,9 +21362,9 @@
       "source_file": "services/admin-service/src/index.ts",
       "source_location": "L192",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_admin_service_src_index_ts",
-      "target": "services_admin_service_src_index_ts_src_index_getorgid",
-      "confidence_score": 1.0
+      "target": "services_admin_service_src_index_ts_src_index_getorgid"
     },
     {
       "relation": "contains",
@@ -21376,9 +21412,9 @@
       "source_file": "services/admin-service/src/index.ts",
       "source_location": "L1791",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_admin_service_src_index_ts",
-      "target": "services_admin_service_src_index_ts_src_index_orgid",
-      "confidence_score": 1.0
+      "target": "services_admin_service_src_index_ts_src_index_orgid"
     },
     {
       "relation": "contains",
@@ -21386,9 +21422,9 @@
       "source_file": "services/admin-service/src/index.ts",
       "source_location": "L605",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_admin_service_src_index_ts",
-      "target": "services_admin_service_src_index_ts_src_index_parsecsvrecords",
-      "confidence_score": 1.0
+      "target": "services_admin_service_src_index_ts_src_index_parsecsvrecords"
     },
     {
       "relation": "contains",
@@ -21456,9 +21492,9 @@
       "source_file": "services/admin-service/src/index.ts",
       "source_location": "L658",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_admin_service_src_index_ts",
-      "target": "services_admin_service_src_index_ts_src_index_records",
-      "confidence_score": 1.0
+      "target": "services_admin_service_src_index_ts_src_index_records"
     },
     {
       "relation": "contains",
@@ -21476,9 +21512,9 @@
       "source_file": "services/admin-service/src/index.ts",
       "source_location": "L200",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_admin_service_src_index_ts",
-      "target": "services_admin_service_src_index_ts_src_index_requireorgadmin",
-      "confidence_score": 1.0
+      "target": "services_admin_service_src_index_ts_src_index_requireorgadmin"
     },
     {
       "relation": "contains",
@@ -21486,9 +21522,9 @@
       "source_file": "services/admin-service/src/index.ts",
       "source_location": "L159",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_admin_service_src_index_ts",
-      "target": "src_index_adminroles",
-      "confidence_score": 1.0
+      "target": "src_index_adminroles"
     },
     {
       "relation": "contains",
@@ -21546,9 +21582,9 @@
       "source_file": "services/admin-service/src/index.ts",
       "source_location": "L209",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_admin_service_src_index_ts",
-      "target": "src_index_requirefacultyorabove",
-      "confidence_score": 1.0
+      "target": "src_index_requirefacultyorabove"
     },
     {
       "relation": "contains",
@@ -21556,9 +21592,9 @@
       "source_file": "services/admin-service/src/index.ts",
       "source_location": "L687",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_admin_service_src_index_ts",
-      "target": "src_index_row",
-      "confidence_score": 1.0
+      "target": "src_index_row"
     },
     {
       "relation": "contains",
@@ -21586,9 +21622,9 @@
       "source_file": "services/admin-service/src/index.ts",
       "source_location": "L1805",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_admin_service_src_index_ts",
-      "target": "src_index_usagecount",
-      "confidence_score": 1.0
+      "target": "src_index_usagecount"
     },
     {
       "relation": "contains",
@@ -21819,6 +21855,16 @@
       "target": "ai_service_main_letterbox_image"
     },
     {
+      "relation": "inherits",
+      "confidence": "EXTRACTED",
+      "source_file": "services/ai-service/main.py",
+      "source_location": "L195",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "ai_service_main_feedbackrequest",
+      "target": "basemodel"
+    },
+    {
       "relation": "references",
       "context": "parameter_type",
       "confidence": "EXTRACTED",
@@ -21828,16 +21874,6 @@
       "confidence_score": 1.0,
       "source": "ai_service_main_generate_feedback",
       "target": "ai_service_main_feedbackrequest"
-    },
-    {
-      "relation": "inherits",
-      "confidence": "EXTRACTED",
-      "source_file": "services/ai-service/main.py",
-      "source_location": "L195",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "ai_service_main_feedbackrequest",
-      "target": "basemodel"
     },
     {
       "relation": "inherits",
@@ -22281,17 +22317,6 @@
       "target": "auth_service_tsconfig_compileroptions_target"
     },
     {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "services/auth-service/src/index.ts",
-      "source_location": "L18",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "services_auth_service_src_index_ts",
-      "target": "services_auth_service_src_db_ts"
-    },
-    {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "services/auth-service/src/db.ts",
@@ -22320,6 +22345,17 @@
       "confidence_score": 1.0,
       "source": "services_auth_service_src_db_ts",
       "target": "src_db_query"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "services/auth-service/src/index.ts",
+      "source_location": "L18",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "services_auth_service_src_index_ts",
+      "target": "services_auth_service_src_db_ts"
     },
     {
       "relation": "imports",
@@ -22410,9 +22446,9 @@
       "source_file": "services/auth-service/src/index.ts",
       "source_location": "L86",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_auth_service_src_index_ts",
-      "target": "services_auth_service_src_index_ts_src_index_requirefaculty",
-      "confidence_score": 1.0
+      "target": "services_auth_service_src_index_ts_src_index_requirefaculty"
     },
     {
       "relation": "contains",
@@ -22420,9 +22456,9 @@
       "source_file": "services/auth-service/src/index.ts",
       "source_location": "L78",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_auth_service_src_index_ts",
-      "target": "services_auth_service_src_index_ts_src_index_requireorgadmin",
-      "confidence_score": 1.0
+      "target": "services_auth_service_src_index_ts_src_index_requireorgadmin"
     },
     {
       "relation": "contains",
@@ -22430,9 +22466,9 @@
       "source_file": "services/auth-service/src/index.ts",
       "source_location": "L71",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_auth_service_src_index_ts",
-      "target": "services_auth_service_src_index_ts_src_index_requiresuperadmin",
-      "confidence_score": 1.0
+      "target": "services_auth_service_src_index_ts_src_index_requiresuperadmin"
     },
     {
       "relation": "contains",
@@ -22471,9 +22507,9 @@
       "source_file": "services/auth-service/src/index.ts",
       "source_location": "L526",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_auth_service_src_index_ts",
-      "target": "src_index_dashboardroute",
-      "confidence_score": 1.0
+      "target": "src_index_dashboardroute"
     },
     {
       "relation": "contains",
@@ -22481,9 +22517,9 @@
       "source_file": "services/auth-service/src/index.ts",
       "source_location": "L46",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_auth_service_src_index_ts",
-      "target": "src_index_generateaccesstoken",
-      "confidence_score": 1.0
+      "target": "src_index_generateaccesstoken"
     },
     {
       "relation": "contains",
@@ -22501,9 +22537,9 @@
       "source_file": "services/auth-service/src/index.ts",
       "source_location": "L32",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_auth_service_src_index_ts",
-      "target": "src_index_getdashboardroute",
-      "confidence_score": 1.0
+      "target": "src_index_getdashboardroute"
     },
     {
       "relation": "contains",
@@ -22511,9 +22547,9 @@
       "source_file": "services/auth-service/src/index.ts",
       "source_location": "L745",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_auth_service_src_index_ts",
-      "target": "src_index_impersonatetoken",
-      "confidence_score": 1.0
+      "target": "src_index_impersonatetoken"
     },
     {
       "relation": "contains",
@@ -22581,9 +22617,9 @@
       "source_file": "services/auth-service/src/index.ts",
       "source_location": "L793",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_auth_service_src_index_ts",
-      "target": "src_index_token",
-      "confidence_score": 1.0
+      "target": "src_index_token"
     },
     {
       "relation": "imports",
@@ -22614,9 +22650,9 @@
       "source_file": "services/auth-service/src/index.ts",
       "source_location": "L61",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "src_index_generateaccesstoken",
-      "target": "src_index_getdashboardroute",
-      "confidence_score": 1.0
+      "target": "src_index_getdashboardroute"
     },
     {
       "relation": "contains",
@@ -23064,9 +23100,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L2760",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_exam_service_src_index_ts",
-      "target": "services_exam_service_src_index_ts_src_index_allowedroles",
-      "confidence_score": 1.0
+      "target": "services_exam_service_src_index_ts_src_index_allowedroles"
     },
     {
       "relation": "contains",
@@ -23114,9 +23150,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L282",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_exam_service_src_index_ts",
-      "target": "services_exam_service_src_index_ts_src_index_getorgid",
-      "confidence_score": 1.0
+      "target": "services_exam_service_src_index_ts_src_index_getorgid"
     },
     {
       "relation": "contains",
@@ -23174,9 +23210,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L524",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_exam_service_src_index_ts",
-      "target": "services_exam_service_src_index_ts_src_index_orgid",
-      "confidence_score": 1.0
+      "target": "services_exam_service_src_index_ts_src_index_orgid"
     },
     {
       "relation": "contains",
@@ -23184,9 +23220,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L830",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_exam_service_src_index_ts",
-      "target": "services_exam_service_src_index_ts_src_index_parsecsvrecords",
-      "confidence_score": 1.0
+      "target": "services_exam_service_src_index_ts_src_index_parsecsvrecords"
     },
     {
       "relation": "contains",
@@ -23254,9 +23290,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L892",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_exam_service_src_index_ts",
-      "target": "services_exam_service_src_index_ts_src_index_records",
-      "confidence_score": 1.0
+      "target": "services_exam_service_src_index_ts_src_index_records"
     },
     {
       "relation": "contains",
@@ -23344,9 +23380,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L310",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_exam_service_src_index_ts",
-      "target": "src_index_codingbelongstoorg",
-      "confidence_score": 1.0
+      "target": "src_index_codingbelongstoorg"
     },
     {
       "relation": "contains",
@@ -23444,9 +23480,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L292",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_exam_service_src_index_ts",
-      "target": "src_index_exambelongstoorg",
-      "confidence_score": 1.0
+      "target": "src_index_exambelongstoorg"
     },
     {
       "relation": "contains",
@@ -23574,9 +23610,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L993",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_exam_service_src_index_ts",
-      "target": "src_index_idplaceholders",
-      "confidence_score": 1.0
+      "target": "src_index_idplaceholders"
     },
     {
       "relation": "contains",
@@ -23614,9 +23650,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L304",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_exam_service_src_index_ts",
-      "target": "src_index_mcqbelongstoorg",
-      "confidence_score": 1.0
+      "target": "src_index_mcqbelongstoorg"
     },
     {
       "relation": "contains",
@@ -23764,9 +23800,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L298",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_exam_service_src_index_ts",
-      "target": "src_index_sectionbelongstoorg",
-      "confidence_score": 1.0
+      "target": "src_index_sectionbelongstoorg"
     },
     {
       "relation": "contains",
@@ -23893,22 +23929,11 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "services/exam-service/src/index.ts",
-      "source_location": "L96",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "src_index_validateattemptnotexpired",
-      "target": "services_exam_service_src_index_ts_src_index_query"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "source_file": "services/exam-service/src/index.ts",
       "source_location": "L312",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "src_index_codingbelongstoorg",
-      "target": "services_exam_service_src_index_ts_src_index_query",
-      "confidence_score": 1.0
+      "target": "services_exam_service_src_index_ts_src_index_query"
     },
     {
       "relation": "calls",
@@ -23917,9 +23942,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L294",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "src_index_exambelongstoorg",
-      "target": "services_exam_service_src_index_ts_src_index_query",
-      "confidence_score": 1.0
+      "target": "services_exam_service_src_index_ts_src_index_query"
     },
     {
       "relation": "calls",
@@ -23928,9 +23953,9 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L306",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "src_index_mcqbelongstoorg",
-      "target": "services_exam_service_src_index_ts_src_index_query",
-      "confidence_score": 1.0
+      "target": "services_exam_service_src_index_ts_src_index_query"
     },
     {
       "relation": "calls",
@@ -23939,9 +23964,20 @@
       "source_file": "services/exam-service/src/index.ts",
       "source_location": "L300",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "src_index_sectionbelongstoorg",
-      "target": "services_exam_service_src_index_ts_src_index_query",
-      "confidence_score": 1.0
+      "target": "services_exam_service_src_index_ts_src_index_query"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "services/exam-service/src/index.ts",
+      "source_location": "L96",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "src_index_validateattemptnotexpired",
+      "target": "services_exam_service_src_index_ts_src_index_query"
     },
     {
       "relation": "calls",
@@ -23960,9 +23996,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L11",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_package_json",
-      "target": "faculty_service_package_dependencies",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies"
     },
     {
       "relation": "contains",
@@ -23970,9 +24006,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L4",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_package_json",
-      "target": "faculty_service_package_description",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_description"
     },
     {
       "relation": "contains",
@@ -23980,9 +24016,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L26",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_package_json",
-      "target": "faculty_service_package_devdependencies",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_devdependencies"
     },
     {
       "relation": "contains",
@@ -23990,9 +24026,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L5",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_package_json",
-      "target": "faculty_service_package_main",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_main"
     },
     {
       "relation": "contains",
@@ -24000,9 +24036,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L2",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_package_json",
-      "target": "faculty_service_package_name",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_name"
     },
     {
       "relation": "contains",
@@ -24010,9 +24046,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_package_json",
-      "target": "faculty_service_package_scripts",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_scripts"
     },
     {
       "relation": "contains",
@@ -24020,9 +24056,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L3",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_package_json",
-      "target": "faculty_service_package_version",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_version"
     },
     {
       "relation": "contains",
@@ -24030,9 +24066,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L7",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_scripts",
-      "target": "faculty_service_package_scripts_build",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_scripts_build"
     },
     {
       "relation": "contains",
@@ -24040,9 +24076,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L9",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_scripts",
-      "target": "faculty_service_package_scripts_dev",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_scripts_dev"
     },
     {
       "relation": "contains",
@@ -24050,9 +24086,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L8",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_scripts",
-      "target": "faculty_service_package_scripts_start",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_scripts_start"
     },
     {
       "relation": "contains",
@@ -24060,9 +24096,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L12",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_bcryptjs",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_bcryptjs"
     },
     {
       "relation": "contains",
@@ -24070,9 +24106,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L13",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_bullmq",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_bullmq"
     },
     {
       "relation": "contains",
@@ -24080,9 +24116,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L14",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_cors",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_cors"
     },
     {
       "relation": "contains",
@@ -24090,9 +24126,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L15",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_csv_parse",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_csv_parse"
     },
     {
       "relation": "contains",
@@ -24100,9 +24136,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_dotenv",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_dotenv"
     },
     {
       "relation": "contains",
@@ -24110,9 +24146,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L17",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_express",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_express"
     },
     {
       "relation": "contains",
@@ -24120,9 +24156,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L18",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_express_rate_limit",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_express_rate_limit"
     },
     {
       "relation": "contains",
@@ -24130,9 +24166,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L19",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_helmet",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_helmet"
     },
     {
       "relation": "contains",
@@ -24140,9 +24176,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L20",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_jsonwebtoken",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_jsonwebtoken"
     },
     {
       "relation": "contains",
@@ -24150,9 +24186,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L21",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_multer",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_multer"
     },
     {
       "relation": "contains",
@@ -24160,9 +24196,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L22",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_pg",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_pg"
     },
     {
       "relation": "contains",
@@ -24170,9 +24206,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L23",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_redis",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_redis"
     },
     {
       "relation": "contains",
@@ -24180,9 +24216,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L24",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_dependencies",
-      "target": "faculty_service_package_dependencies_xlsx",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_dependencies_xlsx"
     },
     {
       "relation": "contains",
@@ -24190,9 +24226,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L34",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_devdependencies",
-      "target": "faculty_service_package_devdependencies_ts_node_dev",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_devdependencies_ts_node_dev"
     },
     {
       "relation": "contains",
@@ -24200,9 +24236,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_devdependencies",
-      "target": "faculty_service_package_devdependencies_types_bcryptjs",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_devdependencies_types_bcryptjs"
     },
     {
       "relation": "contains",
@@ -24210,9 +24246,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L28",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_devdependencies",
-      "target": "faculty_service_package_devdependencies_types_cors",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_devdependencies_types_cors"
     },
     {
       "relation": "contains",
@@ -24220,9 +24256,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L29",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_devdependencies",
-      "target": "faculty_service_package_devdependencies_types_express",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_devdependencies_types_express"
     },
     {
       "relation": "contains",
@@ -24230,9 +24266,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L30",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_devdependencies",
-      "target": "faculty_service_package_devdependencies_types_jsonwebtoken",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_devdependencies_types_jsonwebtoken"
     },
     {
       "relation": "contains",
@@ -24240,9 +24276,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L31",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_devdependencies",
-      "target": "faculty_service_package_devdependencies_types_multer",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_devdependencies_types_multer"
     },
     {
       "relation": "contains",
@@ -24250,9 +24286,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L32",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_devdependencies",
-      "target": "faculty_service_package_devdependencies_types_node",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_devdependencies_types_node"
     },
     {
       "relation": "contains",
@@ -24260,9 +24296,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L33",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_devdependencies",
-      "target": "faculty_service_package_devdependencies_types_pg",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_devdependencies_types_pg"
     },
     {
       "relation": "contains",
@@ -24270,9 +24306,9 @@
       "source_file": "services/faculty-service/package.json",
       "source_location": "L35",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_package_devdependencies",
-      "target": "faculty_service_package_devdependencies_typescript",
-      "confidence_score": 1.0
+      "target": "faculty_service_package_devdependencies_typescript"
     },
     {
       "relation": "contains",
@@ -24280,9 +24316,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L2",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_tsconfig_json",
-      "target": "faculty_service_tsconfig_compileroptions",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions"
     },
     {
       "relation": "contains",
@@ -24290,9 +24326,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L15",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_tsconfig_json",
-      "target": "faculty_service_tsconfig_include",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_include"
     },
     {
       "relation": "contains",
@@ -24300,9 +24336,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L9",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_esmoduleinterop",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_esmoduleinterop"
     },
     {
       "relation": "contains",
@@ -24310,9 +24346,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L11",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_forceconsistentcasinginfilenames",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_forceconsistentcasinginfilenames"
     },
     {
       "relation": "contains",
@@ -24320,9 +24356,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L5",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_lib",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_lib"
     },
     {
       "relation": "contains",
@@ -24330,9 +24366,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L4",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_module",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_module"
     },
     {
       "relation": "contains",
@@ -24340,9 +24376,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L12",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_moduleresolution",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_moduleresolution"
     },
     {
       "relation": "contains",
@@ -24350,9 +24386,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_outdir",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_outdir"
     },
     {
       "relation": "contains",
@@ -24360,9 +24396,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L13",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_resolvejsonmodule",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_resolvejsonmodule"
     },
     {
       "relation": "contains",
@@ -24370,9 +24406,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L7",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_rootdir",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_rootdir"
     },
     {
       "relation": "contains",
@@ -24380,9 +24416,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L10",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_skiplibcheck",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_skiplibcheck"
     },
     {
       "relation": "contains",
@@ -24390,9 +24426,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L8",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_strict",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_strict"
     },
     {
       "relation": "contains",
@@ -24400,9 +24436,9 @@
       "source_file": "services/faculty-service/tsconfig.json",
       "source_location": "L3",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "faculty_service_tsconfig_compileroptions",
-      "target": "faculty_service_tsconfig_compileroptions_target",
-      "confidence_score": 1.0
+      "target": "faculty_service_tsconfig_compileroptions_target"
     },
     {
       "relation": "contains",
@@ -24410,9 +24446,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L12",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "services_faculty_service_src_index_ts_src_index_app",
-      "confidence_score": 1.0
+      "target": "services_faculty_service_src_index_ts_src_index_app"
     },
     {
       "relation": "contains",
@@ -24420,9 +24456,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L51",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "services_faculty_service_src_index_ts_src_index_authenticate",
-      "confidence_score": 1.0
+      "target": "services_faculty_service_src_index_ts_src_index_authenticate"
     },
     {
       "relation": "contains",
@@ -24430,9 +24466,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L40",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "services_faculty_service_src_index_ts_src_index_authenticatedrequest",
-      "confidence_score": 1.0
+      "target": "services_faculty_service_src_index_ts_src_index_authenticatedrequest"
     },
     {
       "relation": "contains",
@@ -24440,9 +24476,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L617",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "services_faculty_service_src_index_ts_src_index_parsecsvrecords",
-      "confidence_score": 1.0
+      "target": "services_faculty_service_src_index_ts_src_index_parsecsvrecords"
     },
     {
       "relation": "contains",
@@ -24450,9 +24486,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L19",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "services_faculty_service_src_index_ts_src_index_pool",
-      "confidence_score": 1.0
+      "target": "services_faculty_service_src_index_ts_src_index_pool"
     },
     {
       "relation": "contains",
@@ -24460,9 +24496,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L678",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "services_faculty_service_src_index_ts_src_index_records",
-      "confidence_score": 1.0
+      "target": "services_faculty_service_src_index_ts_src_index_records"
     },
     {
       "relation": "contains",
@@ -24470,9 +24506,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L70",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "services_faculty_service_src_index_ts_src_index_requirefaculty",
-      "confidence_score": 1.0
+      "target": "services_faculty_service_src_index_ts_src_index_requirefaculty"
     },
     {
       "relation": "contains",
@@ -24480,9 +24516,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L522",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "services_faculty_service_src_index_ts_src_index_workbook",
-      "confidence_score": 1.0
+      "target": "services_faculty_service_src_index_ts_src_index_workbook"
     },
     {
       "relation": "contains",
@@ -24490,9 +24526,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L698",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "src_index_answer",
-      "confidence_score": 1.0
+      "target": "src_index_answer"
     },
     {
       "relation": "contains",
@@ -24500,9 +24536,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L488",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "src_index_buffer",
-      "confidence_score": 1.0
+      "target": "src_index_buffer"
     },
     {
       "relation": "contains",
@@ -24510,9 +24546,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L685",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "src_index_datalines",
-      "confidence_score": 1.0
+      "target": "src_index_datalines"
     },
     {
       "relation": "contains",
@@ -24520,9 +24556,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L700",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "src_index_difficulty",
-      "confidence_score": 1.0
+      "target": "src_index_difficulty"
     },
     {
       "relation": "contains",
@@ -24530,9 +24566,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L688",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "src_index_errors",
-      "confidence_score": 1.0
+      "target": "src_index_errors"
     },
     {
       "relation": "contains",
@@ -24540,9 +24576,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L475",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "src_index_headers",
-      "confidence_score": 1.0
+      "target": "src_index_headers"
     },
     {
       "relation": "contains",
@@ -24550,9 +24586,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L524",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "src_index_rows",
-      "confidence_score": 1.0
+      "target": "src_index_rows"
     },
     {
       "relation": "contains",
@@ -24560,9 +24596,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L480",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "src_index_sample",
-      "confidence_score": 1.0
+      "target": "src_index_sample"
     },
     {
       "relation": "contains",
@@ -24570,9 +24606,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L17",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "src_index_upload",
-      "confidence_score": 1.0
+      "target": "src_index_upload"
     },
     {
       "relation": "contains",
@@ -24580,9 +24616,9 @@
       "source_file": "services/faculty-service/src/index.ts",
       "source_location": "L485",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_faculty_service_src_index_ts",
-      "target": "src_index_worksheet",
-      "confidence_score": 1.0
+      "target": "src_index_worksheet"
     },
     {
       "relation": "contains",
@@ -24750,9 +24786,9 @@
       "source_file": "services/frontend-service/package.json",
       "source_location": "L18",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_service_package_dependencies",
-      "target": "frontend_service_package_dependencies_react_is",
-      "confidence_score": 1.0
+      "target": "frontend_service_package_dependencies_react_is"
     },
     {
       "relation": "contains",
@@ -24760,9 +24796,9 @@
       "source_file": "services/frontend-service/package.json",
       "source_location": "L19",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_service_package_dependencies",
-      "target": "frontend_service_package_dependencies_recharts",
-      "confidence_score": 1.0
+      "target": "frontend_service_package_dependencies_recharts"
     },
     {
       "relation": "contains",
@@ -25455,17 +25491,6 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
-      "source_file": "services/frontend-service/src/main.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "services_frontend_service_src_main_tsx",
-      "target": "services_frontend_service_src_app_tsx"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
       "source_file": "services/frontend-service/src/App.tsx",
       "source_location": "L13",
       "weight": 1.0,
@@ -25614,6 +25639,17 @@
       "confidence_score": 1.0,
       "source": "services_frontend_service_src_app_tsx",
       "target": "types_richquestion_genericquestion"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "services/frontend-service/src/main.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "services_frontend_service_src_main_tsx",
+      "target": "services_frontend_service_src_app_tsx"
     },
     {
       "relation": "references",
@@ -26011,6 +26047,46 @@
       "confidence_score": 1.0,
       "source": "services_frontend_service_src_components_richcontentrenderer_tsx",
       "target": "services_frontend_service_src_components_assessment_safequestionrenderer_tsx"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "services/frontend-service/src/components/RichContentRenderer.tsx",
+      "source_location": "L19",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "services_frontend_service_src_components_richcontentrenderer_tsx",
+      "target": "components_richcontentrenderer_code_line_patterns"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "services/frontend-service/src/components/RichContentRenderer.tsx",
+      "source_location": "L28",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "services_frontend_service_src_components_richcontentrenderer_tsx",
+      "target": "components_richcontentrenderer_isprobablecodeline"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "services/frontend-service/src/components/RichContentRenderer.tsx",
+      "source_location": "L38",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "services_frontend_service_src_components_richcontentrenderer_tsx",
+      "target": "components_richcontentrenderer_parserawtextsegments"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "services/frontend-service/src/components/RichContentRenderer.tsx",
+      "source_location": "L13",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "services_frontend_service_src_components_richcontentrenderer_tsx",
+      "target": "components_richcontentrenderer_rawsegment"
     },
     {
       "relation": "contains",
@@ -26556,9 +26632,9 @@
       "source_file": "services/notification-service/package.json",
       "source_location": "L18",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "notification_service_package_dependencies",
-      "target": "notification_service_package_dependencies_jsonwebtoken",
-      "confidence_score": 1.0
+      "target": "notification_service_package_dependencies_jsonwebtoken"
     },
     {
       "relation": "contains",
@@ -26576,9 +26652,9 @@
       "source_file": "services/notification-service/package.json",
       "source_location": "L20",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "notification_service_package_dependencies",
-      "target": "notification_service_package_dependencies_pg",
-      "confidence_score": 1.0
+      "target": "notification_service_package_dependencies_pg"
     },
     {
       "relation": "contains",
@@ -26636,9 +26712,9 @@
       "source_file": "services/notification-service/package.json",
       "source_location": "L26",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "notification_service_package_devdependencies",
-      "target": "notification_service_package_devdependencies_types_jsonwebtoken",
-      "confidence_score": 1.0
+      "target": "notification_service_package_devdependencies_types_jsonwebtoken"
     },
     {
       "relation": "contains",
@@ -26666,9 +26742,9 @@
       "source_file": "services/notification-service/package.json",
       "source_location": "L29",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "notification_service_package_devdependencies",
-      "target": "notification_service_package_devdependencies_types_pg",
-      "confidence_score": 1.0
+      "target": "notification_service_package_devdependencies_types_pg"
     },
     {
       "relation": "contains",
@@ -26826,9 +26902,9 @@
       "source_file": "services/notification-service/src/index.ts",
       "source_location": "L40",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_notification_service_src_index_ts",
-      "target": "services_notification_service_src_index_ts_src_index_authenticate",
-      "confidence_score": 1.0
+      "target": "services_notification_service_src_index_ts_src_index_authenticate"
     },
     {
       "relation": "contains",
@@ -26836,9 +26912,9 @@
       "source_file": "services/notification-service/src/index.ts",
       "source_location": "L36",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_notification_service_src_index_ts",
-      "target": "services_notification_service_src_index_ts_src_index_authenticatedrequest",
-      "confidence_score": 1.0
+      "target": "services_notification_service_src_index_ts_src_index_authenticatedrequest"
     },
     {
       "relation": "contains",
@@ -26856,9 +26932,9 @@
       "source_file": "services/notification-service/src/index.ts",
       "source_location": "L25",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_notification_service_src_index_ts",
-      "target": "services_notification_service_src_index_ts_src_index_pool",
-      "confidence_score": 1.0
+      "target": "services_notification_service_src_index_ts_src_index_pool"
     },
     {
       "relation": "contains",
@@ -26866,9 +26942,9 @@
       "source_file": "services/notification-service/src/index.ts",
       "source_location": "L34",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_notification_service_src_index_ts",
-      "target": "services_notification_service_src_index_ts_src_index_query",
-      "confidence_score": 1.0
+      "target": "services_notification_service_src_index_ts_src_index_query"
     },
     {
       "relation": "contains",
@@ -26896,9 +26972,9 @@
       "source_file": "services/notification-service/src/index.ts",
       "source_location": "L210",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_notification_service_src_index_ts",
-      "target": "src_index_formatdateist",
-      "confidence_score": 1.0
+      "target": "src_index_formatdateist"
     },
     {
       "relation": "contains",
@@ -26997,9 +27073,9 @@
       "source_file": "services/notification-service/src/index.ts",
       "source_location": "L306",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "src_index_compileemail",
-      "target": "src_index_formatdateist",
-      "confidence_score": 1.0
+      "target": "src_index_formatdateist"
     },
     {
       "relation": "contains",
@@ -27807,9 +27883,9 @@
       "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L373",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_proctoring_service_src_index_ts",
-      "target": "services_proctoring_service_src_index_ts_src_index_admin_tier_roles",
-      "confidence_score": 1.0
+      "target": "services_proctoring_service_src_index_ts_src_index_admin_tier_roles"
     },
     {
       "relation": "contains",
@@ -27817,9 +27893,9 @@
       "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L1128",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_proctoring_service_src_index_ts",
-      "target": "services_proctoring_service_src_index_ts_src_index_allowedroles",
-      "confidence_score": 1.0
+      "target": "services_proctoring_service_src_index_ts_src_index_allowedroles"
     },
     {
       "relation": "contains",
@@ -27837,9 +27913,9 @@
       "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L71",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_proctoring_service_src_index_ts",
-      "target": "services_proctoring_service_src_index_ts_src_index_authenticate",
-      "confidence_score": 1.0
+      "target": "services_proctoring_service_src_index_ts_src_index_authenticate"
     },
     {
       "relation": "contains",
@@ -27847,9 +27923,9 @@
       "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L57",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_proctoring_service_src_index_ts",
-      "target": "services_proctoring_service_src_index_ts_src_index_authenticatedrequest",
-      "confidence_score": 1.0
+      "target": "services_proctoring_service_src_index_ts_src_index_authenticatedrequest"
     },
     {
       "relation": "contains",
@@ -27867,9 +27943,9 @@
       "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L844",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_proctoring_service_src_index_ts",
-      "target": "services_proctoring_service_src_index_ts_src_index_params",
-      "confidence_score": 1.0
+      "target": "services_proctoring_service_src_index_ts_src_index_params"
     },
     {
       "relation": "contains",
@@ -27967,9 +28043,9 @@
       "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L333",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_proctoring_service_src_index_ts",
-      "target": "src_index_canfacultycontrolattempt",
-      "confidence_score": 1.0
+      "target": "src_index_canfacultycontrolattempt"
     },
     {
       "relation": "contains",
@@ -28097,9 +28173,9 @@
       "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L374",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_proctoring_service_src_index_ts",
-      "target": "src_index_monitor_roles",
-      "confidence_score": 1.0
+      "target": "src_index_monitor_roles"
     },
     {
       "relation": "contains",
@@ -28157,9 +28233,9 @@
       "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L401",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_proctoring_service_src_index_ts",
-      "target": "src_index_session",
-      "confidence_score": 1.0
+      "target": "src_index_session"
     },
     {
       "relation": "contains",
@@ -28187,9 +28263,9 @@
       "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L1109",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_proctoring_service_src_index_ts",
-      "target": "src_index_studentsession",
-      "confidence_score": 1.0
+      "target": "src_index_studentsession"
     },
     {
       "relation": "contains",
@@ -28197,9 +28273,9 @@
       "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L1111",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_proctoring_service_src_index_ts",
-      "target": "src_index_studentsocket",
-      "confidence_score": 1.0
+      "target": "src_index_studentsocket"
     },
     {
       "relation": "contains",
@@ -28226,6 +28302,17 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "services/proctoring-service/src/index.ts",
+      "source_location": "L334",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "src_index_canfacultycontrolattempt",
+      "target": "services_proctoring_service_src_index_ts_src_index_query"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "services/proctoring-service/src/index.ts",
       "source_location": "L355",
       "weight": 1.0,
       "confidence_score": 1.0,
@@ -28242,17 +28329,6 @@
       "confidence_score": 1.0,
       "source": "src_index_processviolation",
       "target": "services_proctoring_service_src_index_ts_src_index_query"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "source_file": "services/proctoring-service/src/index.ts",
-      "source_location": "L334",
-      "weight": 1.0,
-      "source": "src_index_canfacultycontrolattempt",
-      "target": "services_proctoring_service_src_index_ts_src_index_query",
-      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -28402,9 +28478,9 @@
       "source_file": "services/report-service/package.json",
       "source_location": "L14",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "report_service_package_dependencies",
-      "target": "report_service_package_dependencies_exceljs",
-      "confidence_score": 1.0
+      "target": "report_service_package_dependencies_exceljs"
     },
     {
       "relation": "contains",
@@ -28632,9 +28708,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L54",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "services_report_service_src_index_ts_src_index_admin_tier_roles",
-      "confidence_score": 1.0
+      "target": "services_report_service_src_index_ts_src_index_admin_tier_roles"
     },
     {
       "relation": "contains",
@@ -28702,9 +28778,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L536",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "services_report_service_src_index_ts_src_index_workbook",
-      "confidence_score": 1.0
+      "target": "services_report_service_src_index_ts_src_index_workbook"
     },
     {
       "relation": "contains",
@@ -28712,9 +28788,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L311",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_allscores",
-      "confidence_score": 1.0
+      "target": "src_index_allscores"
     },
     {
       "relation": "contains",
@@ -28722,9 +28798,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L330",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_allskillswithdata",
-      "confidence_score": 1.0
+      "target": "src_index_allskillswithdata"
     },
     {
       "relation": "contains",
@@ -28752,9 +28828,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L333",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_finalstrongareas",
-      "confidence_score": 1.0
+      "target": "src_index_finalstrongareas"
     },
     {
       "relation": "contains",
@@ -28762,9 +28838,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L332",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_finalweakareas",
-      "confidence_score": 1.0
+      "target": "src_index_finalweakareas"
     },
     {
       "relation": "contains",
@@ -28772,9 +28848,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L224",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_hasanysectiondata",
-      "confidence_score": 1.0
+      "target": "src_index_hasanysectiondata"
     },
     {
       "relation": "contains",
@@ -28782,9 +28858,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L320",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_hasrealdata",
-      "confidence_score": 1.0
+      "target": "src_index_hasrealdata"
     },
     {
       "relation": "contains",
@@ -28802,9 +28878,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L283",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_recommendations",
-      "confidence_score": 1.0
+      "target": "src_index_recommendations"
     },
     {
       "relation": "contains",
@@ -28822,9 +28898,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L55",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_requireorgadminforexport",
-      "confidence_score": 1.0
+      "target": "src_index_requireorgadminforexport"
     },
     {
       "relation": "contains",
@@ -28832,9 +28908,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L267",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_scores",
-      "confidence_score": 1.0
+      "target": "src_index_scores"
     },
     {
       "relation": "contains",
@@ -28842,9 +28918,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L537",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_sheet",
-      "confidence_score": 1.0
+      "target": "src_index_sheet"
     },
     {
       "relation": "contains",
@@ -28852,9 +28928,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L164",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_skillscores",
-      "confidence_score": 1.0
+      "target": "src_index_skillscores"
     },
     {
       "relation": "contains",
@@ -28862,9 +28938,9 @@
       "source_file": "services/report-service/src/index.ts",
       "source_location": "L277",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_report_service_src_index_ts",
-      "target": "src_index_skillswithdata",
-      "confidence_score": 1.0
+      "target": "src_index_skillswithdata"
     },
     {
       "relation": "contains",
@@ -29352,9 +29428,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L11",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_package_json",
-      "target": "super_admin_service_package_dependencies",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies"
     },
     {
       "relation": "contains",
@@ -29362,9 +29438,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L4",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_package_json",
-      "target": "super_admin_service_package_description",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_description"
     },
     {
       "relation": "contains",
@@ -29372,9 +29448,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L24",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_package_json",
-      "target": "super_admin_service_package_devdependencies",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_devdependencies"
     },
     {
       "relation": "contains",
@@ -29382,9 +29458,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L5",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_package_json",
-      "target": "super_admin_service_package_main",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_main"
     },
     {
       "relation": "contains",
@@ -29392,9 +29468,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L2",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_package_json",
-      "target": "super_admin_service_package_name",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_name"
     },
     {
       "relation": "contains",
@@ -29402,9 +29478,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_package_json",
-      "target": "super_admin_service_package_scripts",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_scripts"
     },
     {
       "relation": "contains",
@@ -29412,9 +29488,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L3",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_package_json",
-      "target": "super_admin_service_package_version",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_version"
     },
     {
       "relation": "contains",
@@ -29422,9 +29498,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L7",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_scripts",
-      "target": "super_admin_service_package_scripts_build",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_scripts_build"
     },
     {
       "relation": "contains",
@@ -29432,9 +29508,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L9",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_scripts",
-      "target": "super_admin_service_package_scripts_dev",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_scripts_dev"
     },
     {
       "relation": "contains",
@@ -29442,9 +29518,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L8",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_scripts",
-      "target": "super_admin_service_package_scripts_start",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_scripts_start"
     },
     {
       "relation": "contains",
@@ -29452,9 +29528,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L12",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_bcryptjs",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_bcryptjs"
     },
     {
       "relation": "contains",
@@ -29462,9 +29538,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L13",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_bullmq",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_bullmq"
     },
     {
       "relation": "contains",
@@ -29472,9 +29548,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L14",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_cors",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_cors"
     },
     {
       "relation": "contains",
@@ -29482,9 +29558,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L15",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_csv_parse",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_csv_parse"
     },
     {
       "relation": "contains",
@@ -29492,9 +29568,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_dotenv",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_dotenv"
     },
     {
       "relation": "contains",
@@ -29502,9 +29578,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L17",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_express",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_express"
     },
     {
       "relation": "contains",
@@ -29512,9 +29588,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L18",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_express_rate_limit",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_express_rate_limit"
     },
     {
       "relation": "contains",
@@ -29522,9 +29598,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L19",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_helmet",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_helmet"
     },
     {
       "relation": "contains",
@@ -29532,9 +29608,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L20",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_jsonwebtoken",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_jsonwebtoken"
     },
     {
       "relation": "contains",
@@ -29542,9 +29618,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L21",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_pg",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_pg"
     },
     {
       "relation": "contains",
@@ -29552,9 +29628,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L22",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_dependencies",
-      "target": "super_admin_service_package_dependencies_redis",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_dependencies_redis"
     },
     {
       "relation": "contains",
@@ -29562,9 +29638,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L31",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_devdependencies",
-      "target": "super_admin_service_package_devdependencies_ts_node_dev",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_devdependencies_ts_node_dev"
     },
     {
       "relation": "contains",
@@ -29572,9 +29648,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L25",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_devdependencies",
-      "target": "super_admin_service_package_devdependencies_types_bcryptjs",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_devdependencies_types_bcryptjs"
     },
     {
       "relation": "contains",
@@ -29582,9 +29658,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L26",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_devdependencies",
-      "target": "super_admin_service_package_devdependencies_types_cors",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_devdependencies_types_cors"
     },
     {
       "relation": "contains",
@@ -29592,9 +29668,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_devdependencies",
-      "target": "super_admin_service_package_devdependencies_types_express",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_devdependencies_types_express"
     },
     {
       "relation": "contains",
@@ -29602,9 +29678,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L28",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_devdependencies",
-      "target": "super_admin_service_package_devdependencies_types_jsonwebtoken",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_devdependencies_types_jsonwebtoken"
     },
     {
       "relation": "contains",
@@ -29612,9 +29688,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L29",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_devdependencies",
-      "target": "super_admin_service_package_devdependencies_types_node",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_devdependencies_types_node"
     },
     {
       "relation": "contains",
@@ -29622,9 +29698,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L30",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_devdependencies",
-      "target": "super_admin_service_package_devdependencies_types_pg",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_devdependencies_types_pg"
     },
     {
       "relation": "contains",
@@ -29632,9 +29708,9 @@
       "source_file": "services/super-admin-service/package.json",
       "source_location": "L32",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_package_devdependencies",
-      "target": "super_admin_service_package_devdependencies_typescript",
-      "confidence_score": 1.0
+      "target": "super_admin_service_package_devdependencies_typescript"
     },
     {
       "relation": "contains",
@@ -29642,9 +29718,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L2",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_tsconfig_json",
-      "target": "super_admin_service_tsconfig_compileroptions",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions"
     },
     {
       "relation": "contains",
@@ -29652,9 +29728,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L15",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_tsconfig_json",
-      "target": "super_admin_service_tsconfig_include",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_include"
     },
     {
       "relation": "contains",
@@ -29662,9 +29738,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L9",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_esmoduleinterop",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_esmoduleinterop"
     },
     {
       "relation": "contains",
@@ -29672,9 +29748,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L11",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_forceconsistentcasinginfilenames",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_forceconsistentcasinginfilenames"
     },
     {
       "relation": "contains",
@@ -29682,9 +29758,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L5",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_lib",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_lib"
     },
     {
       "relation": "contains",
@@ -29692,9 +29768,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L4",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_module",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_module"
     },
     {
       "relation": "contains",
@@ -29702,9 +29778,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L12",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_moduleresolution",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_moduleresolution"
     },
     {
       "relation": "contains",
@@ -29712,9 +29788,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_outdir",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_outdir"
     },
     {
       "relation": "contains",
@@ -29722,9 +29798,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L13",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_resolvejsonmodule",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_resolvejsonmodule"
     },
     {
       "relation": "contains",
@@ -29732,9 +29808,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L7",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_rootdir",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_rootdir"
     },
     {
       "relation": "contains",
@@ -29742,9 +29818,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L10",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_skiplibcheck",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_skiplibcheck"
     },
     {
       "relation": "contains",
@@ -29752,9 +29828,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L8",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_strict",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_strict"
     },
     {
       "relation": "contains",
@@ -29762,9 +29838,9 @@
       "source_file": "services/super-admin-service/tsconfig.json",
       "source_location": "L3",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "super_admin_service_tsconfig_compileroptions",
-      "target": "super_admin_service_tsconfig_compileroptions_target",
-      "confidence_score": 1.0
+      "target": "super_admin_service_tsconfig_compileroptions_target"
     },
     {
       "relation": "contains",
@@ -29772,9 +29848,9 @@
       "source_file": "services/super-admin-service/src/index.ts",
       "source_location": "L10",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_src_index_ts",
-      "target": "services_super_admin_service_src_index_ts_src_index_app",
-      "confidence_score": 1.0
+      "target": "services_super_admin_service_src_index_ts_src_index_app"
     },
     {
       "relation": "contains",
@@ -29782,9 +29858,9 @@
       "source_file": "services/super-admin-service/src/index.ts",
       "source_location": "L34",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_src_index_ts",
-      "target": "services_super_admin_service_src_index_ts_src_index_authenticate",
-      "confidence_score": 1.0
+      "target": "services_super_admin_service_src_index_ts_src_index_authenticate"
     },
     {
       "relation": "contains",
@@ -29792,9 +29868,9 @@
       "source_file": "services/super-admin-service/src/index.ts",
       "source_location": "L25",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_src_index_ts",
-      "target": "services_super_admin_service_src_index_ts_src_index_authenticatedrequest",
-      "confidence_score": 1.0
+      "target": "services_super_admin_service_src_index_ts_src_index_authenticatedrequest"
     },
     {
       "relation": "contains",
@@ -29802,9 +29878,9 @@
       "source_file": "services/super-admin-service/src/index.ts",
       "source_location": "L806",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_src_index_ts",
-      "target": "services_super_admin_service_src_index_ts_src_index_params",
-      "confidence_score": 1.0
+      "target": "services_super_admin_service_src_index_ts_src_index_params"
     },
     {
       "relation": "contains",
@@ -29812,9 +29888,9 @@
       "source_file": "services/super-admin-service/src/index.ts",
       "source_location": "L14",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_src_index_ts",
-      "target": "services_super_admin_service_src_index_ts_src_index_pool",
-      "confidence_score": 1.0
+      "target": "services_super_admin_service_src_index_ts_src_index_pool"
     },
     {
       "relation": "contains",
@@ -29822,9 +29898,9 @@
       "source_file": "services/super-admin-service/src/index.ts",
       "source_location": "L58",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_src_index_ts",
-      "target": "services_super_admin_service_src_index_ts_src_index_requiresuperadmin",
-      "confidence_score": 1.0
+      "target": "services_super_admin_service_src_index_ts_src_index_requiresuperadmin"
     },
     {
       "relation": "contains",
@@ -29832,9 +29908,9 @@
       "source_file": "services/super-admin-service/src/index.ts",
       "source_location": "L72",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_src_index_ts",
-      "target": "src_index_auditlog",
-      "confidence_score": 1.0
+      "target": "src_index_auditlog"
     },
     {
       "relation": "contains",
@@ -29842,9 +29918,9 @@
       "source_file": "services/super-admin-service/src/index.ts",
       "source_location": "L291",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "services_super_admin_service_src_index_ts",
-      "target": "src_index_normalizedslug",
-      "confidence_score": 1.0
+      "target": "src_index_normalizedslug"
     },
     {
       "relation": "contains",
@@ -42314,5 +42390,5 @@
       "source_file": "kubernetes/postgres/deployment.yaml"
     }
   ],
-  "built_at_commit": "59a11884ceb7debb7801e5595533177b69bb9d6f"
+  "built_at_commit": "d5e98211e3d0a24281b5d5018db417cfbb97d8c1"
 }
