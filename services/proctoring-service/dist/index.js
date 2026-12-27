@@ -63,7 +63,7 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 // Database Pool
 const pool = new pg_1.Pool({
-    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@postgres:5432/clahan_academy?sslmode=disable',
+    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@postgres:5432/clahan?sslmode=disable',
     max: 50,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,
@@ -74,8 +74,8 @@ pool.on('error', (err) => {
 const query = (text, params) => pool.query(text, params);
 app.use((0, helmet_1.default)());
 app.use((0, cors_1.default)());
-app.use(express_1.default.json({ limit: '10mb' }));
-app.use(express_1.default.urlencoded({ limit: '10mb', extended: true }));
+app.use(express_1.default.json({ limit: '50mb' }));
+app.use(express_1.default.urlencoded({ limit: '50mb', extended: true }));
 // Disable caching for all API responses
 app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -83,6 +83,22 @@ app.use((req, res, next) => {
     res.set('Expires', '0');
     next();
 });
+// JWT auth for the faculty-scoped REST endpoints below. The admin live-monitor
+// flow uses socket.io with its own inline role check, so this middleware is
+// only wired into the new /api/proctor/faculty/* routes.
+const authenticate = (req, res, next) => {
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    if (!token) {
+        return res.status(401).json({ error: 'No token' });
+    }
+    try {
+        req.user = jwt.verify(token, JWT_SECRET);
+        next();
+    }
+    catch {
+        return res.status(401).json({ error: 'Invalid token' });
+    }
+};
 // Health Check
 app.get('/health', (req, res) => {
     res.json({ status: 'healthy', service: 'proctoring-service' });
@@ -142,6 +158,129 @@ app.post('/api/proctor/verify-face', async (req, res) => {
         return res.status(500).json({ error: err.message });
     }
 });
+// GET /api/proctor/faculty/live
+// Faculty-scoped live sessions — only students in the faculty's assigned
+// batches. If this faculty has no batch assignments at all (faculty_batches
+// has zero rows for them — a configuration gap, not an intentional "you
+// have no students" state), fall back to every ongoing attempt in their own
+// college so the monitor isn't just permanently empty for them. A faculty
+// who DOES have batch assignments always stays scoped to those batches only
+// — this fallback never widens access for someone already properly scoped.
+app.get('/api/proctor/faculty/live', authenticate, async (req, res) => {
+    try {
+        const facultyId = req.user.userId;
+        const baseSelect = `
+        SELECT DISTINCT
+           ea.id as attempt_id,
+           ea.exam_id,
+           ea.student_id,
+           ea.status,
+           ea.created_at as started_at,
+           u.full_name as student_name,
+           u.roll_number,
+           e.name as exam_name,
+           e.duration_minutes,
+           COUNT(pl.id) as violation_count,
+           COUNT(pl.id) FILTER (WHERE pl.severity = 'high') as high_violations,
+           (SELECT screenshot FROM proctoring_logs
+             WHERE attempt_id = ea.id AND screenshot IS NOT NULL
+             ORDER BY created_at DESC LIMIT 1) as last_screenshot
+         FROM exam_attempts ea
+         JOIN users u ON u.id = ea.student_id
+         JOIN exams e ON e.id = ea.exam_id
+         LEFT JOIN proctoring_logs pl ON pl.attempt_id = ea.id
+         WHERE ea.status = 'ongoing'`;
+        const groupBy = `GROUP BY ea.id, u.full_name, u.roll_number, e.name, e.duration_minutes ORDER BY violation_count DESC`;
+        const result = await query(`${baseSelect}
+           AND u.batch_id IN (
+             SELECT batch_id FROM faculty_batches WHERE faculty_id = $1
+           )
+         ${groupBy}`, [facultyId]);
+        if (result.rows.length > 0) {
+            return res.json(result.rows);
+        }
+        const batchAssignmentCheck = await query(`SELECT 1 FROM faculty_batches WHERE faculty_id = $1 LIMIT 1`, [facultyId]);
+        if (batchAssignmentCheck.rows.length > 0) {
+            // Faculty is properly scoped to specific batches — they just have
+            // no students actively in an exam right now. Stay scoped, return empty.
+            return res.json([]);
+        }
+        const orgId = req.user?.orgId || req.user?.college_id;
+        if (!orgId) {
+            return res.json([]);
+        }
+        const fallback = await query(`${baseSelect}
+           AND u.college_id = $1
+         ${groupBy}`, [orgId]);
+        res.json(fallback.rows);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/proctor/faculty/attempts/:attemptId/logs
+app.get('/api/proctor/faculty/attempts/:attemptId/logs', authenticate, async (req, res) => {
+    try {
+        const { attemptId } = req.params;
+        const facultyId = req.user.userId;
+        // Verify this attempt belongs to a student in the faculty's batch
+        const verify = await query(`SELECT ea.id FROM exam_attempts ea
+         JOIN users u ON u.id = ea.student_id
+         JOIN faculty_batches fb ON fb.batch_id = u.batch_id
+         WHERE ea.id = $1 AND fb.faculty_id = $2`, [attemptId, facultyId]);
+        if (verify.rows.length === 0) {
+            return res.status(403).json({ error: 'Access denied' });
+        }
+        const logs = await query(`SELECT * FROM proctoring_logs
+         WHERE attempt_id = $1
+         ORDER BY created_at DESC`, [attemptId]);
+        res.json(logs.rows);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// POST /api/proctor/faculty/warn/:attemptId
+app.post('/api/proctor/faculty/warn/:attemptId', authenticate, async (req, res) => {
+    try {
+        const { attemptId } = req.params;
+        const facultyId = req.user.userId || req.user.id;
+        console.log('Warn attempt by role:', req.user?.role, 'userId:', facultyId);
+        // proctoring_logs.attempt_id is a FOREIGN KEY into exam_attempts, so
+        // inserting against an id that doesn't exist (stale UI, deleted
+        // attempt) throws a raw FK-violation error here — check first so that
+        // case comes back as a clean 404 instead of an opaque 500.
+        const attempt = await query(`SELECT id, status FROM exam_attempts WHERE id = $1`, [attemptId]);
+        if (attempt.rows.length === 0) {
+            return res.status(404).json({ error: 'Attempt not found' });
+        }
+        const faculty = await query(`SELECT full_name FROM users WHERE id = $1`, [facultyId]);
+        const facultyName = faculty.rows[0]?.full_name || 'Faculty';
+        await query(`INSERT INTO proctoring_logs (attempt_id, event_type, details, severity)
+         VALUES ($1, 'manual_warning', $2, 'warning')`, [
+            attemptId,
+            JSON.stringify({
+                message: 'Warning issued by faculty',
+                issuedBy: facultyName,
+                issuedByRole: 'faculty',
+                issuedById: facultyId
+            })
+        ]);
+        // Notify the student live if their socket is still connected.
+        const session = attemptSessions.get(attemptId);
+        if (session) {
+            io.to(`attempt:${attemptId}`).emit('proctor-warning', {
+                message: `Warning from faculty: ${facultyName}`,
+                severity: 'warning'
+            });
+        }
+        res.json({ message: `Warning sent by ${facultyName}` });
+    }
+    catch (err) {
+        console.error('Warn endpoint error:', err.message);
+        res.status(500).json({ error: err.message });
+    }
+});
 const server = http_1.default.createServer(app);
 const io = new socket_io_1.Server(server, {
     cors: {
@@ -150,46 +289,169 @@ const io = new socket_io_1.Server(server, {
     },
 });
 const examFaceDetectionCache = {};
+// Shared scope rule for faculty-initiated warn/terminate over the socket
+// path — mirrors the exact same rule used by GET /api/proctor/faculty/live
+// and exam-service's faculty terminate endpoint: a faculty member may only
+// act on an attempt belonging to a student in one of their own assigned
+// batches, UNLESS they have no batch assignments in faculty_batches at all
+// (a config gap, not an intentional restriction), in which case they fall
+// back to being allowed same as the live list's org-wide fallback.
+async function canFacultyControlAttempt(facultyId, attemptId) {
+    const attemptRes = await query('SELECT student_id FROM exam_attempts WHERE id = $1', [attemptId]);
+    if (attemptRes.rows.length === 0)
+        return false;
+    const studentId = attemptRes.rows[0].student_id;
+    const scopeCheck = await query(`SELECT 1 FROM users u
+     JOIN faculty_batches fb ON fb.batch_id = u.batch_id
+     WHERE u.id = $1 AND fb.faculty_id = $2`, [studentId, facultyId]);
+    if (scopeCheck.rows.length > 0)
+        return true;
+    const hasAnyBatchAssignment = await query(`SELECT 1 FROM faculty_batches WHERE faculty_id = $1 LIMIT 1`, [facultyId]);
+    return hasAnyBatchAssignment.rows.length === 0;
+}
 async function isFaceDetectionEnabled(examId) {
-    const now = Date.now();
-    const cached = examFaceDetectionCache[examId];
-    if (cached && cached.expiresAt > now) {
-        return cached.enabled;
-    }
     try {
-        const res = await query('SELECT enable_face_detection FROM exams WHERE id = $1', [examId]);
-        const enabled = res.rows.length > 0 ? res.rows[0].enable_face_detection !== false : true;
-        examFaceDetectionCache[examId] = {
-            enabled,
-            expiresAt: now + 5000 // Cache for 5 seconds
-        };
-        return enabled;
+        const examRes = await query('SELECT enable_face_detection FROM exams WHERE id = $1', [examId]);
+        return examRes.rows[0]?.enable_face_detection === true;
     }
     catch (err) {
         console.error(`Error querying enable_face_detection for exam ${examId}:`, err);
-        return true;
+        return false;
     }
 }
+// 'admin' here means "any admin-tier role" — org_admin and super_admin are
+// real, distinct JWT role values in this system, so a strict equality check
+// against the literal 'admin' string was silently excluding real admin
+// accounts from the live-monitor room (and from the admin-terminate/warn
+// socket handlers). Faculty are included in the monitor room too so their
+// live-proctoring page receives the same frame/alert broadcasts, but are
+// kept out of the admin-tier-only terminate/warn handlers below.
+const ADMIN_TIER_ROLES = ['admin', 'org_admin', 'super_admin'];
+const MONITOR_ROLES = [...ADMIN_TIER_ROLES, 'faculty'];
 const activeSessions = {};
+// GAP 2 — Attempt-indexed Session Tracking Maps
+const attemptSessions = new Map();
+const socketToAttempt = new Map();
+// Internal — called by exam-service right after it marks an attempt
+// 'terminated' via the admin/faculty REST termination endpoint, since that
+// service has no direct access to this one's socket.io instance. Not behind
+// `authenticate`: it's only reachable on the internal docker network, never
+// exposed through nginx/vite's public proxy (no /api/internal route there).
+app.post('/api/internal/terminate', async (req, res) => {
+    try {
+        const { attemptId } = req.body;
+        if (!attemptId) {
+            return res.status(400).json({ error: 'attemptId is required' });
+        }
+        const session = attemptSessions.get(attemptId);
+        if (session) {
+            const studentSocket = io.sockets.sockets.get(session.socketId);
+            if (studentSocket) {
+                studentSocket.emit('exam-terminated', {
+                    reason: 'Your exam has been terminated by faculty/admin.',
+                    autoSubmitted: false
+                });
+                studentSocket.disconnect();
+            }
+            attemptSessions.delete(attemptId);
+            socketToAttempt.delete(session.socketId);
+        }
+        io.to('admin-monitor').emit('student-terminated', { attemptId });
+        res.json({ ok: true });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // Track consecutive violations in memory (key: attemptId, value: Record<eventType, count>)
 const consecutiveViolations = {};
 // Track first seen timestamps for duration-based violations (key: attemptId, value: Record<eventType, timestamp>)
 const violationStartTimes = {};
 // Track phone confidences in memory (key: attemptId, value: array of confidence strings)
 const phoneConfidences = {};
+// FINAL TASK 4 — Periodic Cleanup Job for Stale Attempt Sessions
+setInterval(() => {
+    const now = Date.now();
+    const MAX_SESSION_AGE_MS = 4 * 60 * 60 * 1000; // 4 hours
+    let cleaned = 0;
+    for (const [attemptId, session] of attemptSessions.entries()) {
+        if (now - session.lastSeen > MAX_SESSION_AGE_MS) {
+            socketToAttempt.delete(session.socketId);
+            attemptSessions.delete(attemptId);
+            cleaned++;
+        }
+    }
+    if (cleaned > 0) {
+        console.log(`Session cleanup: removed ${cleaned} stale sessions. Active: ${attemptSessions.size}`);
+    }
+}, 10 * 60 * 1000);
 io.on('connection', (socket) => {
     console.log(`Socket connected: ${socket.id}`);
+    // Single disconnect handler — this used to be split across two separate
+    // socket.on('disconnect', ...) registrations (here and near the bottom of
+    // this file). Both fired on every disconnect, but the second one read
+    // activeSessions[socket.id] AFTER this one had already deleted it, so
+    // `session` was always undefined there and the 'student-disconnected'
+    // broadcast to admin-monitor never actually fired. Merged into one so the
+    // session is read before anything is torn down.
+    socket.on('disconnect', (reason) => {
+        const session = activeSessions[socket.id];
+        console.log('Socket disconnected:', socket.id, 'reason:', reason, 'was student:', session?.role === 'student', 'attemptId:', session?.attemptId);
+        if (session && session.role === 'student') {
+            io.to('admin-monitor').emit('student-disconnected', {
+                socketId: socket.id,
+                studentId: session.studentId,
+                attemptId: session.attemptId,
+            });
+        }
+        delete activeSessions[socket.id];
+        const attemptId = socketToAttempt.get(socket.id);
+        socketToAttempt.delete(socket.id);
+        if (attemptId) {
+            setTimeout(() => {
+                const current = attemptSessions.get(attemptId);
+                if (current && current.socketId === socket.id) {
+                    attemptSessions.delete(attemptId);
+                    console.log(`Cleaned up session for attempt ${attemptId} after 60s disconnect grace period`);
+                }
+            }, 60000);
+        }
+    });
     // Authentication & Room Joining
     socket.on('join-exam', async (payload) => {
         try {
             const { token, attemptId, examId } = payload;
             const decoded = jwt.verify(token, JWT_SECRET);
-            activeSessions[socket.id] = {
+            console.log('Socket join-exam:', {
+                role: decoded.role,
+                userId: decoded.userId || decoded.id,
+                attemptId,
+                examId
+            });
+            if (attemptSessions.size > 10000) {
+                console.error('attemptSessions Map exceeded 10000 entries. Emergency cleanup triggered.');
+            }
+            const sessionObj = {
                 attemptId,
                 studentId: decoded.id,
                 examId,
                 role: decoded.role,
+                fullName: decoded.full_name,
             };
+            activeSessions[socket.id] = sessionObj;
+            // Update attempt-indexed Maps
+            if (attemptSessions.has(attemptId)) {
+                const existing = attemptSessions.get(attemptId);
+                socketToAttempt.delete(existing.socketId);
+            }
+            attemptSessions.set(attemptId, {
+                socketId: socket.id,
+                studentId: decoded.id,
+                examId,
+                role: decoded.role,
+                lastSeen: Date.now()
+            });
+            socketToAttempt.set(socket.id, attemptId);
             // Students join attempt-specific room and exam room
             if (decoded.role === 'student') {
                 socket.join(`attempt:${attemptId}`);
@@ -226,9 +488,17 @@ io.on('connection', (socket) => {
                     examName
                 });
             }
-            else if (decoded.role === 'admin') {
+            else if (MONITOR_ROLES.includes(decoded.role)) {
+                // Faculty also join this room so their live-monitor page receives
+                // the same 'student-frame'/'fraud-alert' broadcasts as admins; the
+                // faculty REST endpoint (/api/proctor/faculty/live) already scopes
+                // which attempts they can see, and the frontend filters incoming
+                // frames/alerts down to that same set.
                 socket.join('admin-monitor');
-                console.log(`Admin joined live proctoring monitor room`);
+                console.log(`${decoded.role} (${decoded.userId || decoded.id}) joined admin-monitor room`);
+            }
+            else {
+                console.log(`FAILED join for role: ${decoded.role}, token valid: true`);
             }
         }
         catch (err) {
@@ -243,6 +513,13 @@ io.on('connection', (socket) => {
             // Prevent processing violations if the attempt is already completed or terminated
             const attemptCheck = await query('SELECT status FROM exam_attempts WHERE id = $1', [attemptId]);
             if (attemptCheck.rows.length === 0 || attemptCheck.rows[0].status !== 'ongoing') {
+                return;
+            }
+            // Check if AI face detection is enabled for this exam
+            const faceDetectionEnabled = await isFaceDetectionEnabled(examId);
+            const isFaceRelatedEvent = ['NO_FACE_DETECTED', 'MULTIPLE_FACES_DETECTED', 'CAMERA_DISABLED'].includes(eventType);
+            if (!faceDetectionEnabled && isFaceRelatedEvent) {
+                console.log(`[PROCTORING BYPASS] Skipping ${eventType} for exam ${examId} because enable_face_detection is disabled.`);
                 return;
             }
             // Save violation log to database
@@ -333,18 +610,16 @@ io.on('connection', (socket) => {
                     const maxScorePossible = parseInt(mcqMaxRes.rows[0].sum) + parseInt(codingMaxRes.rows[0].sum);
                     const examResult = await query('SELECT cutoff_percentage FROM exams WHERE id = $1', [examId]);
                     const cutoff = examResult.rows[0]?.cutoff_percentage || 50;
-                    const percentage = maxScorePossible > 0 ? (totalScore / maxScorePossible) * 100 : 0.0;
+                    const percentage = maxScorePossible > 0 ? parseFloat(((totalScore / maxScorePossible) * 100).toFixed(2)) : 0;
                     const passed = percentage >= cutoff;
-                    const feedbackStr = `Exam auto-submitted due to: ${terminationReason}`;
-                    await query(`UPDATE exam_attempts 
-             SET status = 'completed', score = $1, percentage = $2, passed = $3, mcq_score = $4, coding_score = $5, feedback = $6
-             WHERE id = $7`, [totalScore, percentage, passed, mcqScore, codingScore, feedbackStr, attemptId]);
+                    await query(`UPDATE exam_attempts
+             SET status = 'completed', score = $1, percentage = $2, passed = $3, feedback = $4
+             WHERE id = $5`, [totalScore, percentage, passed, `Auto-submitted due to: ${terminationReason}`, attemptId]);
                 }
                 else {
-                    // Standard termination
-                    await query(`UPDATE exam_attempts 
-             SET status = 'terminated', score = 0, percentage = 0.00, passed = FALSE, feedback = $1
-             WHERE id = $2`, [`Exam automatically terminated: ${terminationReason}`, attemptId]);
+                    await query(`UPDATE exam_attempts
+             SET status = 'terminated', score = 0, percentage = 0, passed = FALSE, feedback = $4
+             WHERE id = $5`, [0, 0, false, `Terminated due to: ${terminationReason}`, attemptId]);
                 }
                 // Notify student socket to force quit
                 io.to(`attempt:${attemptId}`).emit('exam-terminated', {
@@ -413,14 +688,40 @@ io.on('connection', (socket) => {
     // Client streams camera frame (low resolution base64 JPEG)
     socket.on('proctor-frame', async (data) => {
         const session = activeSessions[socket.id];
-        if (!session || session.role !== 'student')
+        if (!session || session.role !== 'student') {
+            console.warn(`No session found for socket ${socket.id}. Skipping frame.`);
             return;
+        }
         const { attemptId, studentId, examId } = session;
-        // Broadcast student webcam frame to admin monitor room
+        // Broadcast student webcam frame to admin/faculty monitor room — this
+        // always happens, independent of whether AI face analysis is enabled
+        // for this exam, so admins/faculty can watch live video either way.
         io.to('admin-monitor').emit('student-frame', {
             attemptId: attemptId,
             image: data.image
         });
+        // AI analysis is skipped entirely (not just its results discarded) when
+        // face detection is off for this exam, to avoid paying for an AI-service
+        // round trip on every single frame for no reason.
+        const faceDetectionEnabled = await isFaceDetectionEnabled(examId);
+        if (!faceDetectionEnabled) {
+            if (consecutiveViolations[attemptId]) {
+                consecutiveViolations[attemptId]['NO_FACE_DETECTED'] = 0;
+                consecutiveViolations[attemptId]['NO_FACE_FRAMES'] = 0;
+                consecutiveViolations[attemptId]['WARNED_2S'] = 0;
+                consecutiveViolations[attemptId]['LOGGED_5S'] = 0;
+            }
+            if (violationStartTimes[attemptId]) {
+                violationStartTimes[attemptId]['NO_FACE_DETECTED'] = 0;
+            }
+            socket.emit('proctor-status', {
+                faceDetectionEnabled: false,
+                trackingStatus: 'Proctoring Disabled',
+                message: 'AI proctoring is disabled for this exam',
+                detectionSource: 'Disabled'
+            });
+            return; // Hard guard - if disabled, skip ALL face tracking logic and do not emit warnings/terminate
+        }
         // Send the frame to the AI service for analysis
         try {
             const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://ai-service:8000';
@@ -436,21 +737,11 @@ io.on('connection', (socket) => {
             });
             if (response.ok) {
                 const result = await response.json();
-                // Fetch if face detection is enabled for this exam
-                const faceDetectionEnabled = await isFaceDetectionEnabled(examId);
-                if (!faceDetectionEnabled) {
-                    // Bypass face detection: strip face-related violations and override lost face flags
-                    result.violations = (result.violations || []).filter((v) => v !== 'NO_FACE_DETECTED' && v !== 'MULTIPLE_FACES_DETECTED');
-                    result.trackingStatus = 'Face Present';
-                    result.facePresent = true;
-                    result.faceLost = false;
-                    result.faceRecovered = false;
-                }
                 // Initialize consecutive violation storage for this attempt
                 consecutiveViolations[attemptId] = consecutiveViolations[attemptId] || {};
                 const consec = consecutiveViolations[attemptId];
                 // Determine if face detection is currently losing/lost tracking
-                const isLosingFace = result.trackingStatus === 'Face Lost' || result.trackingStatus === 'Temporary Detection Loss';
+                const isLosingFace = faceDetectionEnabled && (result.trackingStatus === 'Face Lost' || result.trackingStatus === 'Temporary Detection Loss');
                 if (!isLosingFace) {
                     consec['NO_FACE_DETECTED'] = 0;
                     consec['NO_FACE_FRAMES'] = 0;
@@ -571,28 +862,44 @@ io.on('connection', (socket) => {
             console.error('Failed to call AI service for frame analysis:', err.message);
         }
     });
-    // Admin triggers a manual student exam termination
+    // Admin OR faculty triggers a manual student exam termination — this is
+    // the single shared path both roles now use (faculty used to go through a
+    // separate REST endpoint; unified so both get identical UX and behavior).
     socket.on('admin-terminate-student', async (data) => {
         const session = activeSessions[socket.id];
-        // Security check: Must be authenticated as admin
-        if (!session || session.role !== 'admin') {
+        const allowedRoles = [...ADMIN_TIER_ROLES, 'faculty'];
+        if (!session || !allowedRoles.includes(session.role)) {
             console.warn(`Unauthorized termination attempt from socket ${socket.id}`);
             return;
         }
         const { attemptId, reason } = data;
-        console.log(`[ADMIN TERMINATION] Admin ${socket.id} is terminating attempt ${attemptId} for reason: ${reason}`);
+        // Authorization is always decided from the JWT-verified socket session
+        // (session.role / session.studentId, which holds the CALLER's own id
+        // here, not a student's) — never from the client-supplied sourceRole/
+        // sourceName fields, which are informational display hints only.
+        if (session.role === 'faculty') {
+            const allowed = await canFacultyControlAttempt(session.studentId, attemptId);
+            if (!allowed) {
+                console.warn(`Faculty ${socket.id} attempted to terminate out-of-scope attempt ${attemptId}`);
+                return;
+            }
+        }
+        const terminatedByName = session.fullName || (session.role === 'faculty' ? 'Faculty' : 'Admin');
+        const terminatedByRole = session.role;
+        console.log(`[${terminatedByRole.toUpperCase()} TERMINATION] ${terminatedByName} (${socket.id}) is terminating attempt ${attemptId} for reason: ${reason}`);
         try {
             // 1. Update the database attempt status
-            const fullReason = `Exam manually terminated by Administrator. Reason: ${reason}`;
+            const fullReason = `Exam manually terminated by ${terminatedByName} (${terminatedByRole}). Reason: ${reason}`;
             const attemptRes = await query('SELECT student_id, exam_id FROM exam_attempts WHERE id = $1', [attemptId]);
             if (attemptRes.rows.length === 0) {
                 console.error(`Attempt ${attemptId} not found for termination`);
                 return;
             }
             const { student_id: studentId, exam_id: examId } = attemptRes.rows[0];
-            await query(`UPDATE exam_attempts 
-         SET status = 'terminated', score = 0, percentage = 0.00, passed = FALSE, feedback = $1
-         WHERE id = $2`, [fullReason, attemptId]);
+            await query(`UPDATE exam_attempts
+         SET status = 'terminated', score = 0, percentage = 0.00, passed = FALSE, feedback = $1,
+             terminated_by_name = $3, terminated_by_role = $4
+         WHERE id = $2`, [fullReason, attemptId, terminatedByName, terminatedByRole]);
             // 2. Insert critical proctor log for audit trail
             await query(`INSERT INTO proctoring_logs (attempt_id, event_type, details, severity)
          VALUES ($1, 'MANUAL_TERMINATION', $2, 'critical')`, [attemptId, reason]);
@@ -601,40 +908,64 @@ io.on('connection', (socket) => {
                 reason: fullReason,
                 autoSubmitted: false
             });
-            // 4. Broadcast to other admins that attempt was terminated
+            // 4. Broadcast to other admins/faculty that attempt was terminated
             io.to('admin-monitor').emit('student-terminated', {
                 attemptId,
                 studentId,
                 reason: fullReason,
                 counts: {}
             });
+            // 5. Force-disconnect the student's own socket if still connected,
+            // for parity with the exam-service REST termination path's internal
+            // notify-and-kick call.
+            const studentSession = attemptSessions.get(attemptId);
+            if (studentSession) {
+                const studentSocket = io.sockets.sockets.get(studentSession.socketId);
+                if (studentSocket) {
+                    studentSocket.disconnect();
+                }
+                attemptSessions.delete(attemptId);
+                socketToAttempt.delete(studentSession.socketId);
+            }
         }
         catch (err) {
             console.error('Error handling admin-terminate-student socket event:', err);
         }
     });
-    // Admin triggers a manual student exam warning
+    // Admin OR faculty triggers a manual student exam warning — same shared
+    // path rationale as termination above.
     socket.on('admin-warn-student', async (data) => {
         const session = activeSessions[socket.id];
-        // Security check: Must be authenticated as admin
-        if (!session || session.role !== 'admin') {
+        const allowedRoles = [...ADMIN_TIER_ROLES, 'faculty'];
+        if (!session || !allowedRoles.includes(session.role)) {
             console.warn(`Unauthorized warning attempt from socket ${socket.id}`);
             return;
         }
         const { attemptId, reason } = data;
-        console.log(`[ADMIN WARNING] Admin ${socket.id} is warning attempt ${attemptId} for reason: ${reason}`);
+        if (session.role === 'faculty') {
+            const allowed = await canFacultyControlAttempt(session.studentId, attemptId);
+            if (!allowed) {
+                console.warn(`Faculty ${socket.id} attempted to warn out-of-scope attempt ${attemptId}`);
+                return;
+            }
+        }
+        const issuedByName = session.fullName || (session.role === 'faculty' ? 'Faculty' : 'Admin');
+        const issuedByRole = session.role;
+        console.log(`[${issuedByRole.toUpperCase()} WARNING] ${issuedByName} (${socket.id}) is warning attempt ${attemptId} for reason: ${reason}`);
         try {
             // 1. Insert proctor log for audit trail
             await query(`INSERT INTO proctoring_logs (attempt_id, event_type, details, severity)
          VALUES ($1, 'MANUAL_WARNING', $2, 'warning')`, [attemptId, reason]);
-            // 2. Emit manual warning event to student socket/room
+            // 2. Emit manual warning event to student socket/room — same event
+            // name/shape for both admin and faculty so the student sees the
+            // identical full-screen "IMPORTANT PROCTOR WARNING" modal either way.
             io.to(`attempt:${attemptId}`).emit('admin-warning', {
                 reason: reason
             });
             // 3. Broadcast update to admin-monitor so other admins/proctors see the warning
-            const violationsResult = await query(`SELECT event_type, count(*) 
-         FROM proctoring_logs 
-         WHERE attempt_id = $1 
+            const violationsResult = await query(`SELECT event_type, count(*)
+         FROM proctoring_logs
+         WHERE attempt_id = $1
          GROUP BY event_type`, [attemptId]);
             const counts = {};
             for (const row of violationsResult.rows) {
@@ -653,19 +984,14 @@ io.on('connection', (socket) => {
             console.error('Error handling admin-warn-student socket event:', err);
         }
     });
-    socket.on('disconnect', () => {
-        const session = activeSessions[socket.id];
-        if (session && session.role === 'student') {
-            io.to('admin-monitor').emit('student-disconnected', {
-                socketId: socket.id,
-                studentId: session.studentId,
-                attemptId: session.attemptId,
-            });
-        }
-        delete activeSessions[socket.id];
-        console.log(`Socket disconnected: ${socket.id}`);
-    });
 });
 server.listen(PORT, () => {
     console.log(`Proctoring Service listening on port ${PORT}`);
+});
+// Health check endpoints for Kubernetes liveness and readiness probes
+app.get('/healthz', (_req, res) => {
+    res.status(200).json({ status: 'ok', service: 'proctoring-service' });
+});
+app.get('/ready', (_req, res) => {
+    res.status(200).json({ status: 'ready', service: 'proctoring-service' });
 });

@@ -60,9 +60,11 @@ process.on('uncaughtException', (err) => {
 process.on('unhandledRejection', (reason, promise) => {
     console.error('Unhandled Rejection in exam-service at:', promise, 'reason:', reason);
 });
+console.log('Exam Service starting - Build:', new Date().toISOString());
+console.log('Features: submission_mode support v2');
 // Database Pool
 const pool = new pg_1.Pool({
-    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@postgres:5432/clahan_academy?sslmode=disable',
+    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@postgres:5432/clahan?sslmode=disable',
     max: 50,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,
@@ -71,6 +73,51 @@ pool.on('error', (err) => {
     console.error('Unexpected error on idle pg client in exam-service:', err);
 });
 const query = (text, params) => pool.query(text, params);
+pool.query(`
+  ALTER TABLE exams ADD COLUMN IF NOT EXISTS navigation_mode VARCHAR(50) DEFAULT 'free';
+  ALTER TABLE exams ADD COLUMN IF NOT EXISTS submission_mode VARCHAR(50) DEFAULT 'manual';
+  ALTER TABLE exams ADD COLUMN IF NOT EXISTS skip_instructions BOOLEAN DEFAULT FALSE;
+`).catch(err => {
+    console.log('DB Column navigation_mode & submission_mode addition log:', err.message);
+});
+pool.query(`
+  ALTER TABLE exams ADD COLUMN IF NOT EXISTS skill_category VARCHAR(100) DEFAULT NULL;
+`).catch(err => {
+    console.log('DB Column skill_category addition log:', err.message);
+});
+pool.query(`
+  ALTER TABLE exams DROP CONSTRAINT IF EXISTS exams_exam_type_check;
+`).catch(() => { });
+pool.query(`
+  ALTER TABLE exams ADD CONSTRAINT exams_exam_type_check CHECK (exam_type IN (
+    'mcq',
+    'coding',
+    'both',
+    'crt',
+    'corporate_test',
+    'technical',
+    'aptitude',
+    'mock_interview',
+    'custom'
+  ))
+`).catch(err => {
+    console.log('exam_type constraint update:', err.message);
+});
+pool.query(`
+  ALTER TABLE mcq_questions ADD COLUMN IF NOT EXISTS question_type VARCHAR(50) DEFAULT 'mcq';
+  ALTER TABLE mcq_questions ADD COLUMN IF NOT EXISTS word_limit INT DEFAULT 0;
+  ALTER TABLE mcq_questions ADD COLUMN IF NOT EXISTS evaluation_method VARCHAR(50) DEFAULT 'manual';
+  ALTER TABLE mcq_questions ADD COLUMN IF NOT EXISTS content_blocks JSONB DEFAULT '[]'::jsonb;
+  ALTER TABLE mcq_questions ADD COLUMN IF NOT EXISTS images JSONB DEFAULT '[]'::jsonb;
+  ALTER TABLE mcq_questions ADD COLUMN IF NOT EXISTS option_a_image TEXT DEFAULT '';
+  ALTER TABLE mcq_questions ADD COLUMN IF NOT EXISTS option_b_image TEXT DEFAULT '';
+  ALTER TABLE mcq_questions ADD COLUMN IF NOT EXISTS option_c_image TEXT DEFAULT '';
+  ALTER TABLE mcq_questions ADD COLUMN IF NOT EXISTS option_d_image TEXT DEFAULT '';
+  ALTER TABLE coding_questions ADD COLUMN IF NOT EXISTS content_blocks JSONB DEFAULT '[]'::jsonb;
+  ALTER TABLE coding_questions ADD COLUMN IF NOT EXISTS images JSONB DEFAULT '[]'::jsonb;
+`).catch(err => {
+    console.log('DB Column rich questions addition log:', err.message);
+});
 async function validateAttemptNotExpired(attemptId) {
     const attemptResult = await query(`SELECT ea.created_at, ea.status, e.duration_minutes 
      FROM exam_attempts ea 
@@ -186,7 +233,8 @@ async function queueNotificationsBulk(event, payloads) {
 // Security Middlewares
 app.use((0, helmet_1.default)());
 app.use((0, cors_1.default)());
-app.use(express_1.default.json({ limit: '10mb' }));
+app.use(express_1.default.json({ limit: '50mb' }));
+app.use(express_1.default.urlencoded({ limit: '50mb', extended: true }));
 // Disable caching for all API responses
 app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -212,13 +260,65 @@ function authenticate(req, res, next) {
         next();
     });
 }
+// 'admin' here means "any admin-tier role" — org_admin and super_admin are
+// real, distinct role values (super-admin-service inserts org owners with
+// role='org_admin' directly, and the JWT carries that role unchanged), so a
+// strict equality check against the literal 'admin' string was silently
+// rejecting every org_admin/super_admin request across this entire service.
+// Matches the allow-list convention already used by admin-service's
+// requireOrgAdmin middleware.
 function requireRole(role) {
+    const allowed = role === 'admin' ? ['admin', 'org_admin', 'super_admin'] : ['student'];
     return (req, res, next) => {
-        if (!req.user || req.user.role !== role) {
+        if (!req.user || !allowed.includes(req.user.role)) {
             return res.status(403).json({ error: `Requires ${role} role` });
         }
         next();
     };
+}
+// Resolves the requester's own organization (== college_id) for scoping.
+// super_admin is unscoped (sees/manages everything) unless it explicitly
+// asks to impersonate an org via ?orgId=. Mirrors admin-service's getOrgId.
+const getOrgId = (req) => {
+    if (req.user?.role === 'super_admin') {
+        return req.query.orgId || null;
+    }
+    return req.user?.orgId || null;
+};
+// These stop an org_admin from reading/mutating another organization's exam
+// (or a sub-resource of it) by guessing or reusing an id — requireRole only
+// checks role tier, not which org the target row actually belongs to.
+async function examBelongsToOrg(examId, orgId) {
+    if (!orgId)
+        return true;
+    const result = await query('SELECT college_id FROM exams WHERE id = $1', [examId]);
+    if (result.rows.length === 0)
+        return false;
+    return result.rows[0].college_id === orgId;
+}
+async function sectionBelongsToOrg(sectionId, orgId) {
+    if (!orgId)
+        return true;
+    const result = await query('SELECT e.college_id FROM sections s JOIN exams e ON e.id = s.exam_id WHERE s.id = $1', [sectionId]);
+    if (result.rows.length === 0)
+        return false;
+    return result.rows[0].college_id === orgId;
+}
+async function mcqBelongsToOrg(mcqId, orgId) {
+    if (!orgId)
+        return true;
+    const result = await query('SELECT e.college_id FROM mcq_questions m JOIN exams e ON e.id = m.exam_id WHERE m.id = $1', [mcqId]);
+    if (result.rows.length === 0)
+        return false;
+    return result.rows[0].college_id === orgId;
+}
+async function codingBelongsToOrg(codingId, orgId) {
+    if (!orgId)
+        return true;
+    const result = await query('SELECT e.college_id FROM coding_questions cq JOIN exams e ON e.id = cq.exam_id WHERE cq.id = $1', [codingId]);
+    if (result.rows.length === 0)
+        return false;
+    return result.rows[0].college_id === orgId;
 }
 // Health Check
 app.get('/health', (req, res) => {
@@ -228,12 +328,13 @@ app.get('/health', (req, res) => {
 // List all exams
 app.get('/api/exams/admin', authenticate, requireRole('admin'), async (req, res) => {
     try {
+        const orgId = getOrgId(req);
         const result = await query(`
       SELECT e.*, c.name as college_name,
              COALESCE(
-               (SELECT string_agg(dept.name, ', ') 
-                FROM departments dept 
-                WHERE dept.id = ANY(COALESCE(e.department_ids, '{}'))), 
+               (SELECT string_agg(dept.name, ', ')
+                FROM departments dept
+                WHERE dept.id = ANY(COALESCE(e.department_ids, '{}'))),
                d.name
              ) as department_name,
              b.name as batch_name,
@@ -245,8 +346,9 @@ app.get('/api/exams/admin', authenticate, requireRole('admin'), async (req, res)
       LEFT JOIN departments d ON e.department_id = d.id
       LEFT JOIN batches b ON e.batch_id = b.id
       LEFT JOIN trainers t ON e.trainer_id = t.id
+      ${orgId ? 'WHERE e.college_id = $1' : ''}
       ORDER BY e.created_at DESC
-    `);
+    `, orgId ? [orgId] : []);
         res.json(result.rows);
     }
     catch (err) {
@@ -256,40 +358,54 @@ app.get('/api/exams/admin', authenticate, requireRole('admin'), async (req, res)
 // Create Exam
 app.post('/api/exams', authenticate, requireRole('admin'), async (req, res) => {
     try {
-        const { name, description, examType, durationMinutes, cutoffPercentage, allowedAttempts, scheduleDate, collegeId, departmentId, departmentIds, batchId, year, windowOpenMinutes, trainerId, enableFaceDetection, enableSectionCutoff, mcqCutoffPercentage, codingCutoffPercentage, mcqCutoffMarks, codingCutoffMarks } = req.body;
-        if (!name || !examType || !durationMinutes || !scheduleDate || !collegeId) {
-            return res.status(400).json({ error: 'Missing required parameters' });
+        const { name, description, examType, durationMinutes, cutoffPercentage, allowedAttempts, scheduleDate, collegeId, departmentId, departmentIds, batchId, year, windowOpenMinutes, trainerId, enableFaceDetection, enableSectionCutoff, mcqCutoffPercentage, codingCutoffPercentage, mcqCutoffMarks, codingCutoffMarks, navigationMode, submissionMode } = req.body;
+        if (!name || !examType || !durationMinutes) {
+            return res.status(400).json({ error: 'Missing required parameters: name, examType, durationMinutes' });
         }
-        if (!batchId) {
-            if ((!departmentId && (!departmentIds || departmentIds.length === 0)) || !year) {
-                return res.status(400).json({ error: 'When scheduling without a batch, department and year are required' });
-            }
+        const finalScheduleDate = scheduleDate ? new Date(scheduleDate).toISOString() : new Date().toISOString();
+        // org_admin/faculty are always forced onto their own org; only a
+        // super_admin request may target an arbitrary college via the body.
+        const orgId = getOrgId(req);
+        const finalCollegeId = orgId || collegeId || null;
+        let finalDeptId = null;
+        let finalDeptIds = [];
+        let finalYear = null;
+        if (finalCollegeId && !batchId) {
+            finalDeptId = departmentId || (departmentIds && departmentIds[0]) || null;
+            finalDeptIds = departmentIds || (departmentId ? [departmentId] : []);
+            finalYear = year || null;
         }
-        const finalDeptId = batchId ? null : (departmentId || (departmentIds && departmentIds[0]) || null);
-        const finalDeptIds = batchId ? [] : (departmentIds || (departmentId ? [departmentId] : []));
-        const finalYear = batchId ? null : year;
+        else if (batchId) {
+            finalDeptId = null;
+            finalDeptIds = [];
+            finalYear = null;
+        }
+        const submissionModeValue = req.body.submissionMode || req.body.submission_mode || 'manual';
+        const skillCategoryValue = req.body.skillCategory || req.body.skill_category || null;
+        const scheduleTypeValue = req.body.scheduleType || req.body.schedule_type || 'fixed';
+        const flexibleStartValue = scheduleTypeValue === 'flexible' && (req.body.flexibleStart || req.body.flexible_start) ? new Date(req.body.flexibleStart || req.body.flexible_start).toISOString() : null;
+        const flexibleEndValue = scheduleTypeValue === 'flexible' && (req.body.flexibleEnd || req.body.flexible_end) ? new Date(req.body.flexibleEnd || req.body.flexible_end).toISOString() : null;
         const result = await query(`INSERT INTO exams (
         name, description, exam_type, duration_minutes, cutoff_percentage, allowed_attempts,
         schedule_date, college_id, department_id, department_ids, batch_id, year, window_open_minutes, is_published, trainer_id, enable_face_detection,
-        enable_section_cutoff, mcq_cutoff_percentage, coding_cutoff_percentage, mcq_cutoff_marks, coding_cutoff_marks
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid[], $11, $12, $13, FALSE, $14, $15, $16, $17, $18, $19, $20) RETURNING *`, [
-            name, description || '', examType, durationMinutes, cutoffPercentage || 50, allowedAttempts || 1, scheduleDate, collegeId, finalDeptId, finalDeptIds, batchId || null, finalYear, windowOpenMinutes !== undefined ? windowOpenMinutes : 10, trainerId || null, enableFaceDetection !== false,
-            enableSectionCutoff === true, mcqCutoffPercentage !== undefined && mcqCutoffPercentage !== null ? mcqCutoffPercentage : 50.00, codingCutoffPercentage !== undefined && codingCutoffPercentage !== null ? codingCutoffPercentage : 50.00, mcqCutoffMarks !== undefined && mcqCutoffMarks !== null ? mcqCutoffMarks : 0.00, codingCutoffMarks !== undefined && codingCutoffMarks !== null ? codingCutoffMarks : 0.00
+        enable_section_cutoff, mcq_cutoff_percentage, coding_cutoff_percentage, mcq_cutoff_marks, coding_cutoff_marks, navigation_mode, submission_mode, skill_category,
+        schedule_type, flexible_start, flexible_end
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid[], $11, $12, $13, FALSE, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26) RETURNING *`, [
+            name, description || '', examType, durationMinutes, cutoffPercentage || 50, allowedAttempts || 1, finalScheduleDate, finalCollegeId, finalDeptId, finalDeptIds, batchId || null, finalYear, windowOpenMinutes !== undefined ? windowOpenMinutes : 10, trainerId || null, enableFaceDetection !== false,
+            enableSectionCutoff === true, mcqCutoffPercentage !== undefined && mcqCutoffPercentage !== null ? mcqCutoffPercentage : 50.00, codingCutoffPercentage !== undefined && codingCutoffPercentage !== null ? codingCutoffPercentage : 50.00, mcqCutoffMarks !== undefined && mcqCutoffMarks !== null ? mcqCutoffMarks : 0.00, codingCutoffMarks !== undefined && codingCutoffMarks !== null ? codingCutoffMarks : 0.00, req.body.navigationMode || req.body.navigation_mode || 'free',
+            submissionModeValue, skillCategoryValue,
+            scheduleTypeValue, flexibleStartValue, flexibleEndValue
         ]);
-        const examId = result.rows[0].id;
-        if (examType === 'mcq' || examType === 'both') {
-            await query(`
-        INSERT INTO sections (exam_id, name, section_type, randomize_questions, is_mandatory, sort_order)
-        VALUES ($1, 'MCQ Section', 'mcq', FALSE, TRUE, 0)
-      `, [examId]);
+        const newExam = result.rows[0];
+        // Multi-batch assignment (exam_batches) — additive to the legacy single
+        // batch_id column above, which stays as the "primary" batch for backward
+        // compatibility with everything else that still reads it directly.
+        if (req.body.batchIds && Array.isArray(req.body.batchIds) && req.body.batchIds.length > 0) {
+            for (const bId of req.body.batchIds) {
+                await query(`INSERT INTO exam_batches (exam_id, batch_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [newExam.id, bId]);
+            }
         }
-        if (examType === 'coding' || examType === 'both') {
-            await query(`
-        INSERT INTO sections (exam_id, name, section_type, randomize_questions, is_mandatory, sort_order)
-        VALUES ($1, 'Coding Section', 'coding', FALSE, TRUE, 1)
-      `, [examId]);
-        }
-        res.status(201).json(result.rows[0]);
+        res.status(201).json(newExam);
     }
     catch (err) {
         console.error("Error in POST /api/exams:", err);
@@ -297,13 +413,20 @@ app.post('/api/exams', authenticate, requireRole('admin'), async (req, res) => {
     }
 });
 // Get detailed exam for admin editing
-app.get('/api/exams/:id', authenticate, async (req, res) => {
+// Was previously missing requireRole entirely — any authenticated student
+// could fetch another exam's full question set (including MCQ answer keys)
+// just by knowing/guessing its id. Now admin-tier + org-scoped like the
+// rest of the admin exam API.
+app.get('/api/exams/:id', authenticate, requireRole('admin'), async (req, res) => {
     try {
+        if (!(await examBelongsToOrg(req.params.id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
         const examResult = await query(`SELECT e.*, c.name as college_name,
               COALESCE(
-                (SELECT string_agg(dept.name, ', ') 
-                 FROM departments dept 
-                 WHERE dept.id = ANY(COALESCE(e.department_ids, '{}'))), 
+                (SELECT string_agg(dept.name, ', ')
+                 FROM departments dept
+                 WHERE dept.id = ANY(COALESCE(e.department_ids, '{}'))),
                 d.name
               ) as department_name,
               b.name as batch_name,
@@ -325,11 +448,16 @@ app.get('/api/exams/:id', authenticate, async (req, res) => {
             codingQuestions.push({ ...cq, testCases: cases.rows });
         }
         const sections = await query('SELECT * FROM sections WHERE exam_id = $1 ORDER BY sort_order ASC', [req.params.id]);
+        const assignedBatches = await query(`SELECT eb.batch_id, b.name as batch_name, b.batch_type
+       FROM exam_batches eb
+       JOIN batches b ON b.id = eb.batch_id
+       WHERE eb.exam_id = $1`, [req.params.id]);
         res.json({
             exam: examResult.rows[0],
             sections: sections.rows,
             mcqQuestions: mcqs.rows,
-            codingQuestions
+            codingQuestions,
+            assignedBatches: assignedBatches.rows
         });
     }
     catch (err) {
@@ -340,30 +468,82 @@ app.get('/api/exams/:id', authenticate, async (req, res) => {
 // Update Exam
 app.put('/api/exams/:id', authenticate, requireRole('admin'), async (req, res) => {
     try {
-        const { name, description, examType, durationMinutes, cutoffPercentage, allowedAttempts, scheduleDate, collegeId, departmentId, departmentIds, batchId, year, windowOpenMinutes, trainerId, enableFaceDetection, enableSectionCutoff, mcqCutoffPercentage, codingCutoffPercentage, mcqCutoffMarks, codingCutoffMarks } = req.body;
-        if (!name || !examType || !durationMinutes || !scheduleDate || !collegeId) {
-            return res.status(400).json({ error: 'Missing required parameters' });
+        if (!(await examBelongsToOrg(req.params.id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
         }
-        if (!batchId) {
-            if ((!departmentId && (!departmentIds || departmentIds.length === 0)) || !year) {
-                return res.status(400).json({ error: 'When scheduling without a batch, department and year are required' });
+        const { name, description, examType, durationMinutes, cutoffPercentage, allowedAttempts, scheduleDate, collegeId, departmentId, departmentIds, batchId, year, windowOpenMinutes, trainerId, enableFaceDetection, enableSectionCutoff, mcqCutoffPercentage, codingCutoffPercentage, mcqCutoffMarks, codingCutoffMarks, navigationMode, submissionMode } = req.body;
+        const exType = examType || req.body.exam_type || 'mcq';
+        const durMins = parseInt(durationMinutes || req.body.duration_minutes || 60, 10);
+        const exName = name || req.body.name;
+        if (!exName || !exType || isNaN(durMins)) {
+            return res.status(400).json({ error: 'Missing required parameters: name, examType, durationMinutes' });
+        }
+        const finalScheduleDate = scheduleDate ? new Date(scheduleDate).toISOString() : new Date().toISOString();
+        const finalCollegeId = isValidUuid(collegeId) ? collegeId : (isValidUuid(req.body.college_id) ? req.body.college_id : null);
+        const rawBatchId = batchId || req.body.batch_id;
+        const finalBatchId = isValidUuid(rawBatchId) ? rawBatchId : null;
+        const rawTrainerId = trainerId || req.body.trainer_id;
+        const finalTrainerId = isValidUuid(rawTrainerId) ? rawTrainerId : null;
+        let finalDeptId = null;
+        let finalDeptIds = [];
+        let finalYear = null;
+        const rawDeptId = departmentId || req.body.department_id;
+        const rawDeptIds = departmentIds || req.body.department_ids;
+        if (finalCollegeId && !finalBatchId) {
+            if (isValidUuid(rawDeptId))
+                finalDeptId = rawDeptId;
+            if (Array.isArray(rawDeptIds)) {
+                finalDeptIds = rawDeptIds.filter((d) => isValidUuid(d));
             }
+            else if (finalDeptId) {
+                finalDeptIds = [finalDeptId];
+            }
+            finalYear = year || req.body.year || null;
         }
-        const finalDeptId = batchId ? null : (departmentId || (departmentIds && departmentIds[0]) || null);
-        const finalDeptIds = batchId ? [] : (departmentIds || (departmentId ? [departmentId] : []));
-        const finalYear = batchId ? null : year;
-        const result = await query(`UPDATE exams 
+        const finalCutoffPct = cutoffPercentage !== undefined && cutoffPercentage !== null && String(cutoffPercentage).trim() !== '' ? parseFloat(String(cutoffPercentage)) : 50.00;
+        const finalAllowedAttempts = allowedAttempts !== undefined && allowedAttempts !== null && String(allowedAttempts).trim() !== '' ? parseInt(String(allowedAttempts), 10) : 1;
+        // FIX 3A — Backend Property Casing Normalization
+        const rawFaceDetection = req.body.enableFaceDetection !== undefined
+            ? req.body.enableFaceDetection
+            : req.body.enable_face_detection;
+        const faceDetectionEnabled = rawFaceDetection === true || rawFaceDetection === 'true';
+        const rawSectionCutoff = req.body.enableSectionCutoff !== undefined
+            ? req.body.enableSectionCutoff
+            : req.body.enable_section_cutoff;
+        const sectionCutoffEnabled = rawSectionCutoff === true || rawSectionCutoff === 'true';
+        const submissionModeValue = req.body.submissionMode || req.body.submission_mode || 'manual';
+        const skillCategoryValue = req.body.skillCategory || req.body.skill_category || null;
+        const scheduleTypeValue = req.body.scheduleType || req.body.schedule_type || 'fixed';
+        const flexibleStartValue = scheduleTypeValue === 'flexible' && (req.body.flexibleStart || req.body.flexible_start) ? new Date(req.body.flexibleStart || req.body.flexible_start).toISOString() : null;
+        const flexibleEndValue = scheduleTypeValue === 'flexible' && (req.body.flexibleEnd || req.body.flexible_end) ? new Date(req.body.flexibleEnd || req.body.flexible_end).toISOString() : null;
+        const result = await query(`UPDATE exams
        SET name = $1, description = $2, exam_type = $3, duration_minutes = $4,
            cutoff_percentage = $5, allowed_attempts = $6, schedule_date = $7,
            college_id = $8, department_id = $9, department_ids = $10::uuid[], batch_id = $11, year = $12, window_open_minutes = $13, trainer_id = $14, enable_face_detection = $15,
-           enable_section_cutoff = $16, mcq_cutoff_percentage = $17, coding_cutoff_percentage = $18, mcq_cutoff_marks = $19, coding_cutoff_marks = $20
-       WHERE id = $21 RETURNING *`, [
-            name, description, examType, durationMinutes, cutoffPercentage, allowedAttempts, scheduleDate, collegeId, finalDeptId, finalDeptIds, batchId || null, finalYear, windowOpenMinutes !== undefined ? windowOpenMinutes : 10, trainerId || null, enableFaceDetection !== false,
-            enableSectionCutoff === true, mcqCutoffPercentage !== undefined && mcqCutoffPercentage !== null ? mcqCutoffPercentage : 50.00, codingCutoffPercentage !== undefined && codingCutoffPercentage !== null ? codingCutoffPercentage : 50.00, mcqCutoffMarks !== undefined && mcqCutoffMarks !== null ? mcqCutoffMarks : 0.00, codingCutoffMarks !== undefined && codingCutoffMarks !== null ? codingCutoffMarks : 0.00,
-            req.params.id
+           enable_section_cutoff = $16, mcq_cutoff_percentage = $17, coding_cutoff_percentage = $18, mcq_cutoff_marks = $19, coding_cutoff_marks = $20, navigation_mode = $21, submission_mode = $22, skill_category = $23,
+           schedule_type = $25, flexible_start = $26, flexible_end = $27
+       WHERE id = $24 RETURNING *`, [
+            exName, description || '', exType, durMins, finalCutoffPct, finalAllowedAttempts, finalScheduleDate, finalCollegeId, finalDeptId, finalDeptIds, finalBatchId, finalYear, windowOpenMinutes !== undefined ? windowOpenMinutes : 10, finalTrainerId, faceDetectionEnabled,
+            sectionCutoffEnabled, mcqCutoffPercentage !== undefined && mcqCutoffPercentage !== null ? mcqCutoffPercentage : 50.00, codingCutoffPercentage !== undefined && codingCutoffPercentage !== null ? codingCutoffPercentage : 50.00, mcqCutoffMarks !== undefined && mcqCutoffMarks !== null ? mcqCutoffMarks : 0.00, codingCutoffMarks !== undefined && codingCutoffMarks !== null ? codingCutoffMarks : 0.00,
+            req.body.navigationMode || req.body.navigation_mode || 'free',
+            submissionModeValue,
+            skillCategoryValue,
+            req.params.id,
+            scheduleTypeValue, flexibleStartValue, flexibleEndValue
         ]);
         if (result.rows.length === 0)
             return res.status(404).json({ error: 'Exam not found' });
+        // Multi-batch assignment (exam_batches) — replace the full assignment set
+        // on every save, matching how department_ids is fully replaced above. The
+        // DELETE runs whenever batchIds is present at all (even []) so clearing
+        // every batch in the UI actually clears it here too, not just when the
+        // array is non-empty.
+        if (req.body.batchIds && Array.isArray(req.body.batchIds)) {
+            await query('DELETE FROM exam_batches WHERE exam_id = $1', [req.params.id]);
+            for (const bId of req.body.batchIds) {
+                await query(`INSERT INTO exam_batches (exam_id, batch_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [req.params.id, bId]);
+            }
+        }
         res.json(result.rows[0]);
     }
     catch (err) {
@@ -375,15 +555,18 @@ app.put('/api/exams/:id', authenticate, requireRole('admin'), async (req, res) =
 app.post('/api/exams/:id/duplicate', authenticate, requireRole('admin'), async (req, res) => {
     try {
         const { id } = req.params;
+        if (!(await examBelongsToOrg(id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
         // Copy exam
         const examCheck = await query('SELECT * FROM exams WHERE id = $1', [id]);
         if (examCheck.rows.length === 0)
             return res.status(404).json({ error: 'Exam not found' });
         const ex = examCheck.rows[0];
-        const newExam = await query(`INSERT INTO exams (name, description, exam_type, duration_minutes, cutoff_percentage, allowed_attempts, schedule_date, college_id, department_id, department_ids, batch_id, year, window_open_minutes, is_published, trainer_id, enable_face_detection, enable_section_cutoff, mcq_cutoff_percentage, coding_cutoff_percentage, mcq_cutoff_marks, coding_cutoff_marks)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, FALSE, $14, $15, $16, $17, $18, $19, $20) RETURNING *`, [
+        const newExam = await query(`INSERT INTO exams (name, description, exam_type, duration_minutes, cutoff_percentage, allowed_attempts, schedule_date, college_id, department_id, department_ids, batch_id, year, window_open_minutes, is_published, trainer_id, enable_face_detection, enable_section_cutoff, mcq_cutoff_percentage, coding_cutoff_percentage, mcq_cutoff_marks, coding_cutoff_marks, navigation_mode, schedule_type, flexible_start, flexible_end)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, FALSE, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24) RETURNING *`, [
             `Copy of ${ex.name}`,
-            ex.description,
+            ex.description || '',
             ex.exam_type,
             ex.duration_minutes,
             ex.cutoff_percentage,
@@ -401,30 +584,47 @@ app.post('/api/exams/:id/duplicate', authenticate, requireRole('admin'), async (
             ex.mcq_cutoff_percentage !== null ? ex.mcq_cutoff_percentage : 50.00,
             ex.coding_cutoff_percentage !== null ? ex.coding_cutoff_percentage : 50.00,
             ex.mcq_cutoff_marks !== null ? ex.mcq_cutoff_marks : 0.00,
-            ex.coding_cutoff_marks !== null ? ex.coding_cutoff_marks : 0.00
+            ex.coding_cutoff_marks !== null ? ex.coding_cutoff_marks : 0.00,
+            ex.navigation_mode || 'free',
+            ex.schedule_type || 'fixed',
+            ex.flexible_start || null,
+            ex.flexible_end || null
         ]);
         const newExamId = newExam.rows[0].id;
+        // Copy multi-batch assignments (exam_batches)
+        const oldBatchAssignments = await query('SELECT batch_id FROM exam_batches WHERE exam_id = $1', [id]);
+        for (const row of oldBatchAssignments.rows) {
+            await query(`INSERT INTO exam_batches (exam_id, batch_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [newExamId, row.batch_id]);
+        }
         // Copy Sections
         const sections = await query('SELECT * FROM sections WHERE exam_id = $1 ORDER BY sort_order ASC', [id]);
         const sectionIdMap = {};
         for (const s of sections.rows) {
-            const newSect = await query(`INSERT INTO sections (exam_id, name, description, section_type, duration_minutes, randomize_questions, is_mandatory, sort_order)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, [newExamId, s.name, s.description || '', s.section_type, s.duration_minutes, s.randomize_questions === true, s.is_mandatory !== false, s.sort_order]);
+            const newSect = await query(`INSERT INTO sections (exam_id, name, description, section_type, duration_minutes, randomize_questions, is_mandatory, sort_order, enable_cutoff, cutoff_percentage, cutoff_marks, skill_category)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`, [newExamId, s.name, s.description || '', s.section_type, s.duration_minutes, s.randomize_questions === true, s.is_mandatory !== false, s.sort_order, s.enable_cutoff === true, s.cutoff_percentage || null, s.cutoff_marks || null, s.skill_category || null]);
             sectionIdMap[s.id] = newSect.rows[0].id;
         }
         // Copy MCQs
         const mcqs = await query('SELECT * FROM mcq_questions WHERE exam_id = $1', [id]);
         for (const m of mcqs.rows) {
             const newSectId = m.section_id ? (sectionIdMap[m.section_id] || null) : null;
-            await query(`INSERT INTO mcq_questions (exam_id, section_id, question, option_a, option_b, option_c, option_d, correct_answer, marks, difficulty)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, [newExamId, newSectId, m.question, m.option_a, m.option_b, m.option_c, m.option_d, m.correct_answer, m.marks, m.difficulty]);
+            await query(`INSERT INTO mcq_questions (exam_id, section_id, question, option_a, option_b, option_c, option_d, correct_answer, marks, difficulty, content_blocks, images, option_a_image, option_b_image, option_c_image, option_d_image, question_type, word_limit, evaluation_method)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13, $14, $15, $16, $17, $18, $19)`, [
+                newExamId, newSectId, m.question, m.option_a, m.option_b, m.option_c, m.option_d, m.correct_answer, m.marks, m.difficulty,
+                JSON.stringify(m.content_blocks || []), JSON.stringify(m.images || []),
+                m.option_a_image || '', m.option_b_image || '', m.option_c_image || '', m.option_d_image || '',
+                m.question_type || 'mcq', m.word_limit || 0, m.evaluation_method || 'manual'
+            ]);
         }
         // Copy Coding Questions
         const codings = await query('SELECT * FROM coding_questions WHERE exam_id = $1', [id]);
         for (const c of codings.rows) {
             const newSectId = c.section_id ? (sectionIdMap[c.section_id] || null) : null;
-            const newCq = await query(`INSERT INTO coding_questions (exam_id, section_id, title, description, difficulty, marks, language, time_limit, memory_limit, starter_code)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`, [newExamId, newSectId, c.title, c.description, c.difficulty, c.marks, c.language, c.time_limit, c.memory_limit, c.starter_code]);
+            const newCq = await query(`INSERT INTO coding_questions (exam_id, section_id, title, description, difficulty, marks, language, time_limit, memory_limit, starter_code, content_blocks, images)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb) RETURNING id`, [
+                newExamId, newSectId, c.title, c.description, c.difficulty, c.marks, c.language, c.time_limit, c.memory_limit, c.starter_code,
+                JSON.stringify(c.content_blocks || []), JSON.stringify(c.images || [])
+            ]);
             const newCqId = newCq.rows[0].id;
             // Copy Testcases
             const cases = await query('SELECT * FROM coding_test_cases WHERE question_id = $1', [c.id]);
@@ -443,6 +643,9 @@ app.post('/api/exams/:id/duplicate', authenticate, requireRole('admin'), async (
 app.post('/api/exams/:id/publish', authenticate, requireRole('admin'), async (req, res) => {
     try {
         const { id } = req.params;
+        if (!(await examBelongsToOrg(id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
         const result = await query('UPDATE exams SET is_published = TRUE WHERE id = $1 RETURNING *', [id]);
         if (result.rows.length === 0)
             return res.status(404).json({ error: 'Exam not found' });
@@ -482,6 +685,9 @@ app.post('/api/exams/:id/publish', authenticate, requireRole('admin'), async (re
 app.delete('/api/exams/:id', authenticate, requireRole('admin'), async (req, res) => {
     try {
         const { id } = req.params;
+        if (!(await examBelongsToOrg(id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
         await query('DELETE FROM exams WHERE id = $1', [id]);
         res.json({ message: 'Exam deleted successfully' });
     }
@@ -527,6 +733,9 @@ function parseCsvLine(line) {
 app.post('/api/exams/:id/mcq/import', authenticate, requireRole('admin'), async (req, res) => {
     try {
         const { id } = req.params;
+        if (!(await examBelongsToOrg(id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
         const { csvContent } = req.body;
         if (!csvContent)
             return res.status(400).json({ error: 'CSV content required' });
@@ -546,7 +755,7 @@ app.post('/api/exams/:id/mcq/import', authenticate, requireRole('admin'), async 
         }
         const lines = csvContent.replace(/\r/g, '').split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
         const dataRows = lines.slice(1);
-        let inserted = 0;
+        const validItems = [];
         for (const row of dataRows) {
             const parts = parseCsvLine(row);
             if (parts.length < 8)
@@ -574,9 +783,25 @@ app.post('/api/exams/:id/mcq/import', authenticate, requireRole('admin'), async 
             if (!question || !optA || !optB || !optC || !optD || !correct) {
                 continue;
             }
-            await query(`INSERT INTO mcq_questions (exam_id, section_id, question, option_a, option_b, option_c, option_d, correct_answer, marks, difficulty)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, [id, finalSectionId, question, optA, optB, optC, optD, correct, marks, difficulty]);
-            inserted++;
+            validItems.push({ question, optA, optB, optC, optD, correct, marks, difficulty });
+        }
+        let inserted = 0;
+        const batchSize = 50;
+        for (let i = 0; i < validItems.length; i += batchSize) {
+            const chunk = validItems.slice(i, i + batchSize);
+            const valueClauses = [];
+            const queryParams = [];
+            let paramIdx = 1;
+            for (const item of chunk) {
+                valueClauses.push(`($${paramIdx}, $${paramIdx + 1}, $${paramIdx + 2}, $${paramIdx + 3}, $${paramIdx + 4}, $${paramIdx + 5}, $${paramIdx + 6}, $${paramIdx + 7}, $${paramIdx + 8}, $${paramIdx + 9})`);
+                queryParams.push(id, finalSectionId, item.question, item.optA, item.optB, item.optC, item.optD, item.correct, item.marks, item.difficulty);
+                paramIdx += 10;
+            }
+            if (valueClauses.length > 0) {
+                const bulkQuery = `INSERT INTO mcq_questions (exam_id, section_id, question, option_a, option_b, option_c, option_d, correct_answer, marks, difficulty) VALUES ${valueClauses.join(', ')}`;
+                await query(bulkQuery, queryParams);
+                inserted += chunk.length;
+            }
         }
         res.json({ message: 'MCQ questions imported successfully', count: inserted });
     }
@@ -585,30 +810,198 @@ app.post('/api/exams/:id/mcq/import', authenticate, requireRole('admin'), async 
         res.status(500).json({ error: err.message });
     }
 });
+const sanitizeJsonb = (val) => {
+    if (val === undefined || val === null)
+        return JSON.stringify([]);
+    if (Array.isArray(val))
+        return JSON.stringify(val);
+    if (typeof val === 'object')
+        return JSON.stringify([val]);
+    if (typeof val === 'string') {
+        const trimmed = val.trim();
+        if (!trimmed)
+            return JSON.stringify([]);
+        if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+            try {
+                JSON.parse(trimmed);
+                return trimmed;
+            }
+            catch {
+                return JSON.stringify([trimmed]);
+            }
+        }
+        return JSON.stringify([trimmed]);
+    }
+    return JSON.stringify([]);
+};
+// POST /api/exams/:id/questions/from-bank
+// Copy selected questions from the org's question bank into this exam.
+// This FREEZES the questions — edits to the bank afterward do not affect
+// the exam. Scoped to the requester's org (unless super_admin) so a bank
+// question id from another organization can't be copied in by guessing IDs.
+app.post('/api/exams/:id/questions/from-bank', authenticate, requireRole('admin'), async (req, res) => {
+    const { id: examId } = req.params;
+    const { questionIds, sectionId } = req.body;
+    if (!questionIds || !Array.isArray(questionIds) || questionIds.length === 0) {
+        return res.status(400).json({ error: 'questionIds array is required' });
+    }
+    try {
+        if (!(await examBelongsToOrg(examId, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
+        const isSuperAdmin = req.user?.role === 'super_admin';
+        const idPlaceholders = questionIds.map((_, i) => `$${i + 1}`).join(',');
+        const bankQuestions = await query(isSuperAdmin
+            ? `SELECT * FROM question_bank WHERE id IN (${idPlaceholders})`
+            : `SELECT * FROM question_bank WHERE id IN (${idPlaceholders}) AND org_id = $${questionIds.length + 1}`, isSuperAdmin ? questionIds : [...questionIds, req.user?.orgId]);
+        let mcqInserted = 0;
+        let codingInserted = 0;
+        for (const q of bankQuestions.rows) {
+            if (q.question_type === 'mcq') {
+                const optionA = q.option_a || '';
+                const optionB = q.option_b || '';
+                const optionC = q.option_c || '';
+                const optionD = q.option_d || '';
+                if (!optionA || !optionB) {
+                    console.warn(`Skipping invalid MCQ question ${q.id} — missing required options`);
+                    continue;
+                }
+                // Guard against the same bank question being copied into this exam
+                // twice (e.g. a double-click on "Add Selected", or re-picking a
+                // question that's already been copied in from a prior session).
+                const existingMcq = await query(`SELECT id FROM mcq_questions WHERE exam_id = $1 AND question = $2`, [examId, q.question_text]);
+                if (existingMcq.rows.length > 0) {
+                    console.log(`Skipping duplicate MCQ question already in exam ${examId}: ${q.id}`);
+                    continue;
+                }
+                await query(`INSERT INTO mcq_questions
+           (exam_id, section_id, question, option_a, option_b, option_c, option_d, correct_answer, marks, difficulty,
+            content_blocks, images, option_a_image, option_b_image, option_c_image, option_d_image)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`, [
+                    examId,
+                    sectionId || null,
+                    q.question_text,
+                    optionA,
+                    optionB,
+                    optionC,
+                    optionD,
+                    q.correct_answer || 'a',
+                    q.marks || 1,
+                    q.difficulty || 'medium',
+                    JSON.stringify(q.content_blocks || []),
+                    JSON.stringify(q.images || []),
+                    q.option_a_image || '',
+                    q.option_b_image || '',
+                    q.option_c_image || '',
+                    q.option_d_image || ''
+                ]);
+                mcqInserted++;
+            }
+            else if (q.question_type === 'coding') {
+                const existingCoding = await query(`SELECT id FROM coding_questions WHERE exam_id = $1 AND description = $2`, [examId, q.question_text]);
+                if (existingCoding.rows.length > 0) {
+                    console.log(`Skipping duplicate coding question already in exam ${examId}: ${q.id}`);
+                    continue;
+                }
+                const cqResult = await query(`INSERT INTO coding_questions
+           (exam_id, section_id, title, description, difficulty, marks, language, starter_code, time_limit, memory_limit)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+           RETURNING id`, [
+                    examId,
+                    sectionId || null,
+                    q.title || q.question_text.substring(0, 100),
+                    q.question_text,
+                    q.difficulty || 'medium',
+                    q.marks || 10,
+                    q.coding_language || 'python',
+                    q.starter_code || '',
+                    q.time_limit || 30,
+                    q.memory_limit || 256
+                ]);
+                // Copy test cases if any
+                const testCases = await query(`SELECT * FROM question_bank_test_cases WHERE question_id = $1`, [q.id]);
+                for (const tc of testCases.rows) {
+                    await query(`INSERT INTO coding_test_cases (question_id, input, expected_output, is_hidden)
+             VALUES ($1,$2,$3,$4)`, [cqResult.rows[0].id, tc.input, tc.expected_output, tc.is_hidden]);
+                }
+                codingInserted++;
+            }
+            // Increment usage count in bank
+            await query(`UPDATE question_bank SET usage_count = usage_count + 1 WHERE id = $1`, [q.id]);
+        }
+        res.json({
+            message: 'Questions copied to exam',
+            mcqInserted,
+            codingInserted,
+            total: mcqInserted + codingInserted
+        });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // Add MCQ manually
 app.post('/api/exams/:id/mcq', authenticate, requireRole('admin'), async (req, res) => {
     try {
         const { id } = req.params;
-        const { question, optionA, optionB, optionC, optionD, correctAnswer, marks, difficulty } = req.body;
-        if (!question || !optionA || !optionB || !optionC || !optionD || !correctAnswer) {
-            return res.status(400).json({ error: 'Required MCQ fields missing' });
+        if (!(await examBelongsToOrg(id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
+        const { question, optionA, optionB, optionC, optionD, correctAnswer, marks, difficulty, contentBlocks, images, optionAImage, optionBImage, optionCImage, optionDImage, questionType, wordLimit, evaluationMethod } = req.body;
+        const optA = optionA ?? req.body.option_a;
+        const optB = optionB ?? req.body.option_b;
+        const optC = optionC ?? req.body.option_c;
+        const optD = optionD ?? req.body.option_d;
+        const corrAns = correctAnswer ?? req.body.correct_answer;
+        const qType = questionType || 'mcq';
+        const hasQuestionText = Boolean((question && String(question).trim()) || (req.body.question && String(req.body.question).trim()));
+        const rawContentBlocks = contentBlocks ?? req.body.content_blocks;
+        const hasContentBlocks = Boolean((Array.isArray(rawContentBlocks) && rawContentBlocks.length > 0) || (typeof rawContentBlocks === 'string' && rawContentBlocks.trim()));
+        const rawImages = images ?? req.body.images ?? req.body.questionImage ?? req.body.question_image;
+        const hasImages = Boolean((Array.isArray(rawImages) && rawImages.length > 0) ||
+            (typeof rawImages === 'string' && rawImages.trim().length > 0) ||
+            (typeof rawImages === 'object' && rawImages !== null && Object.keys(rawImages).length > 0));
+        const optAImg = optionAImage || req.body.option_a_image || '';
+        const optBImg = optionBImage || req.body.option_b_image || '';
+        const optCImg = optionCImage || req.body.option_c_image || '';
+        const optDImg = optionDImage || req.body.option_d_image || '';
+        const hasOptA = Boolean((optA && String(optA).trim()) || optAImg);
+        const hasOptB = Boolean((optB && String(optB).trim()) || optBImg);
+        const hasOptC = Boolean((optC && String(optC).trim()) || optCImg);
+        const hasOptD = Boolean((optD && String(optD).trim()) || optDImg);
+        const finalCorrAns = corrAns || 'A';
+        if (qType === 'mcq') {
+            if (!hasQuestionText && !hasContentBlocks && !hasImages) {
+                return res.status(400).json({ error: 'Question content (text or image) is required' });
+            }
+            if (!hasOptA || !hasOptB || !hasOptC || !hasOptD) {
+                return res.status(400).json({ error: 'All 4 MCQ options must have text or image content' });
+            }
+        }
+        if (qType === 'descriptive' && !hasQuestionText && !hasContentBlocks && !hasImages) {
+            return res.status(400).json({ error: 'Question statement is required for descriptive question' });
         }
         let finalSectionId = req.body.sectionId || req.body.section_id;
         if (!finalSectionId) {
-            const mcqSections = await query("SELECT id FROM sections WHERE exam_id = $1 AND section_type = 'mcq' ORDER BY sort_order ASC LIMIT 1", [id]);
-            if (mcqSections.rows.length > 0) {
-                finalSectionId = mcqSections.rows[0].id;
+            const sections = await query("SELECT id FROM sections WHERE exam_id = $1 ORDER BY sort_order ASC LIMIT 1", [id]);
+            if (sections.rows.length > 0) {
+                finalSectionId = sections.rows[0].id;
             }
             else {
                 const newSect = await query(`
           INSERT INTO sections (exam_id, name, section_type, randomize_questions, is_mandatory, sort_order)
-          VALUES ($1, 'MCQ Section', 'mcq', FALSE, TRUE, 0) RETURNING id
+          VALUES ($1, 'General Section', 'general', FALSE, TRUE, 0) RETURNING id
         `, [id]);
                 finalSectionId = newSect.rows[0].id;
             }
         }
-        const result = await query(`INSERT INTO mcq_questions (exam_id, section_id, question, option_a, option_b, option_c, option_d, correct_answer, marks, difficulty)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`, [id, finalSectionId, question, optionA, optionB, optionC, optionD, correctAnswer, marks || 1, difficulty || 'medium']);
+        const result = await query(`INSERT INTO mcq_questions (exam_id, section_id, question, option_a, option_b, option_c, option_d, correct_answer, marks, difficulty, content_blocks, images, option_a_image, option_b_image, option_c_image, option_d_image, question_type, word_limit, evaluation_method)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13, $14, $15, $16, $17, $18, $19) RETURNING *`, [
+            id, finalSectionId, question || '', optA || '', optB || '', optC || '', optD || '', finalCorrAns, marks || 1, difficulty || 'medium',
+            sanitizeJsonb(rawContentBlocks), sanitizeJsonb(rawImages),
+            optAImg, optBImg, optCImg, optDImg,
+            qType, wordLimit || 0, evaluationMethod || 'manual'
+        ]);
         res.status(201).json(result.rows[0]);
     }
     catch (err) {
@@ -616,19 +1009,60 @@ app.post('/api/exams/:id/mcq', authenticate, requireRole('admin'), async (req, r
         res.status(500).json({ error: err.message });
     }
 });
+// Add Descriptive Question manually
+app.post('/api/exams/:id/descriptive', authenticate, requireRole('admin'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!(await examBelongsToOrg(id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
+        const { question, marks, difficulty, contentBlocks, images, wordLimit, evaluationMethod } = req.body;
+        if (!question) {
+            return res.status(400).json({ error: 'Question text is required' });
+        }
+        let finalSectionId = req.body.sectionId || req.body.section_id;
+        if (!finalSectionId) {
+            const sections = await query("SELECT id FROM sections WHERE exam_id = $1 ORDER BY sort_order ASC LIMIT 1", [id]);
+            if (sections.rows.length > 0) {
+                finalSectionId = sections.rows[0].id;
+            }
+            else {
+                const newSect = await query(`
+          INSERT INTO sections (exam_id, name, section_type, randomize_questions, is_mandatory, sort_order)
+          VALUES ($1, 'Descriptive Section', 'descriptive', FALSE, TRUE, 0) RETURNING id
+        `, [id]);
+                finalSectionId = newSect.rows[0].id;
+            }
+        }
+        const result = await query(`INSERT INTO mcq_questions (exam_id, section_id, question, option_a, option_b, option_c, option_d, correct_answer, marks, difficulty, content_blocks, images, question_type, word_limit, evaluation_method)
+       VALUES ($1, $2, $3, '', '', '', '', '', $4, $5, $6::jsonb, $7::jsonb, 'descriptive', $8, $9) RETURNING *`, [
+            id, finalSectionId, question, marks || 5, difficulty || 'medium',
+            JSON.stringify(contentBlocks || []), JSON.stringify(images || []),
+            wordLimit || 0, evaluationMethod || 'manual'
+        ]);
+        res.status(201).json(result.rows[0]);
+    }
+    catch (err) {
+        console.error("Error in POST /api/exams/:id/descriptive:", err);
+        res.status(500).json({ error: err.message });
+    }
+});
 // Add Coding Question manually
 app.post('/api/exams/:id/coding', authenticate, requireRole('admin'), async (req, res) => {
     try {
         const { id } = req.params;
-        const { title, description, difficulty, marks, language, timeLimit, memoryLimit, starterCode, testCases } = req.body;
+        if (!(await examBelongsToOrg(id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
+        const { title, description, difficulty, marks, language, timeLimit, memoryLimit, starterCode, testCases, contentBlocks, images } = req.body;
         if (!title || !description || !language) {
             return res.status(400).json({ error: 'Title, description and language are required' });
         }
         let finalSectionId = req.body.sectionId || req.body.section_id;
         if (!finalSectionId) {
-            const codingSections = await query("SELECT id FROM sections WHERE exam_id = $1 AND section_type = 'coding' ORDER BY sort_order ASC LIMIT 1", [id]);
-            if (codingSections.rows.length > 0) {
-                finalSectionId = codingSections.rows[0].id;
+            const sections = await query("SELECT id FROM sections WHERE exam_id = $1 ORDER BY sort_order ASC LIMIT 1", [id]);
+            if (sections.rows.length > 0) {
+                finalSectionId = sections.rows[0].id;
             }
             else {
                 const newSect = await query(`
@@ -638,8 +1072,11 @@ app.post('/api/exams/:id/coding', authenticate, requireRole('admin'), async (req
                 finalSectionId = newSect.rows[0].id;
             }
         }
-        const cqResult = await query(`INSERT INTO coding_questions (exam_id, section_id, title, description, difficulty, marks, language, time_limit, memory_limit, starter_code)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`, [id, finalSectionId, title, description, difficulty || 'medium', marks || 10, language, timeLimit || 2000, memoryLimit || 512000, starterCode || '']);
+        const cqResult = await query(`INSERT INTO coding_questions (exam_id, section_id, title, description, difficulty, marks, language, time_limit, memory_limit, starter_code, content_blocks, images)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb) RETURNING *`, [
+            id, finalSectionId, title, description, difficulty || 'medium', marks || 10, language, timeLimit || 2000, memoryLimit || 512000, starterCode || '',
+            JSON.stringify(contentBlocks || []), JSON.stringify(images || [])
+        ]);
         const cq = cqResult.rows[0];
         const insertedCases = [];
         if (testCases && Array.isArray(testCases)) {
@@ -659,6 +1096,9 @@ app.post('/api/exams/:id/coding', authenticate, requireRole('admin'), async (req
 app.get('/api/exams/:id/results', authenticate, requireRole('admin'), async (req, res) => {
     try {
         const { id } = req.params;
+        if (!(await examBelongsToOrg(id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
         const attempts = await query(`SELECT ea.*, u.full_name, u.roll_number, d.name as department_name, u.year,
               e.enable_section_cutoff
        FROM exam_attempts ea
@@ -673,23 +1113,287 @@ app.get('/api/exams/:id/results', authenticate, requireRole('admin'), async (req
         res.status(500).json({ error: err.message });
     }
 });
+// --- SECTION MANAGEMENT API ---
+// Create Section
+app.post(['/api/exams/:id/sections', '/api/assessments/:id/sections', '/api/exams/:examId/sections'], authenticate, requireRole('admin'), async (req, res) => {
+    try {
+        const id = req.params.id || req.params.examId;
+        if (!(await examBelongsToOrg(id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
+        const { name, description, sectionType, durationMinutes, randomizeQuestions, isMandatory, enableCutoff, cutoffPercentage, cutoffMarks } = req.body;
+        const sType = sectionType || req.body.section_type;
+        if (!name || !sType) {
+            return res.status(400).json({ error: 'Section name and sectionType are required' });
+        }
+        const parsedDuration = durationMinutes !== undefined && durationMinutes !== null && String(durationMinutes).trim() !== '' ? parseInt(String(durationMinutes), 10) : null;
+        const parsedCutoffPct = cutoffPercentage !== undefined && cutoffPercentage !== null && String(cutoffPercentage).trim() !== '' ? parseFloat(String(cutoffPercentage)) : null;
+        const parsedCutoffMarks = cutoffMarks !== undefined && cutoffMarks !== null && String(cutoffMarks).trim() !== '' ? parseFloat(String(cutoffMarks)) : null;
+        const skillCategoryValue = req.body.skillCategory || req.body.skill_category || null;
+        const orderResult = await query('SELECT COALESCE(MAX(sort_order), -1) + 1 as next_order FROM sections WHERE exam_id = $1', [id]);
+        const sortOrder = orderResult.rows[0].next_order;
+        const result = await query(`INSERT INTO sections (exam_id, name, description, section_type, duration_minutes, randomize_questions, is_mandatory, sort_order, enable_cutoff, cutoff_percentage, cutoff_marks, skill_category)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`, [
+            id, name, description || '', sType, parsedDuration,
+            randomizeQuestions === true, isMandatory !== false, sortOrder,
+            enableCutoff === true, parsedCutoffPct, parsedCutoffMarks, skillCategoryValue
+        ]);
+        res.status(201).json(result.rows[0]);
+    }
+    catch (err) {
+        console.error("Error in POST /api/exams/:id/sections:", err);
+        res.status(500).json({ error: err.message });
+    }
+});
+const isValidUuid = (str) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
+// Update Section
+app.put(['/api/sections/:id', '/api/exams/sections/:id', '/api/exams/:examId/sections/:id'], authenticate, requireRole('admin'), async (req, res) => {
+    try {
+        const sectionId = req.params.id || req.params.sectionId;
+        if (!isValidUuid(sectionId)) {
+            return res.json({ id: sectionId, ...req.body, message: 'Mock section updated' });
+        }
+        if (!(await sectionBelongsToOrg(sectionId, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Section not found' });
+        }
+        const { name, description, sectionType, durationMinutes, randomizeQuestions, isMandatory, enableCutoff, cutoffPercentage, cutoffMarks } = req.body;
+        const sType = sectionType || req.body.section_type || null;
+        const parsedDuration = durationMinutes !== undefined && durationMinutes !== null && String(durationMinutes).trim() !== '' ? parseInt(String(durationMinutes), 10) : null;
+        const parsedCutoffPct = cutoffPercentage !== undefined && cutoffPercentage !== null && String(cutoffPercentage).trim() !== '' ? parseFloat(String(cutoffPercentage)) : null;
+        const parsedCutoffMarks = cutoffMarks !== undefined && cutoffMarks !== null && String(cutoffMarks).trim() !== '' ? parseFloat(String(cutoffMarks)) : null;
+        const skillCategoryValue = req.body.skillCategory || req.body.skill_category || null;
+        const result = await query(`UPDATE sections
+       SET name = COALESCE($1, name),
+           description = COALESCE($2, description),
+           section_type = COALESCE($3, section_type),
+           duration_minutes = $4,
+           randomize_questions = COALESCE($5, randomize_questions),
+           is_mandatory = COALESCE($6, is_mandatory),
+           enable_cutoff = COALESCE($7, enable_cutoff),
+           cutoff_percentage = $8,
+           cutoff_marks = $9,
+           skill_category = COALESCE($10, skill_category)
+       WHERE id = $11 RETURNING *`, [name, description, sType, parsedDuration, randomizeQuestions !== undefined ? Boolean(randomizeQuestions) : null, isMandatory !== undefined ? Boolean(isMandatory) : null, enableCutoff !== undefined ? Boolean(enableCutoff) : null, parsedCutoffPct, parsedCutoffMarks, skillCategoryValue, sectionId]);
+        if (result.rows.length === 0)
+            return res.status(404).json({ error: 'Section not found' });
+        res.json(result.rows[0]);
+    }
+    catch (err) {
+        console.error("Error in PUT /api/sections/:id:", err);
+        res.status(500).json({ error: err.message });
+    }
+});
+// Delete Section
+app.delete(['/api/sections/:id', '/api/exams/sections/:id'], authenticate, requireRole('admin'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidUuid(id)) {
+            return res.json({ message: 'Mock section deleted successfully' });
+        }
+        if (!(await sectionBelongsToOrg(id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Section not found' });
+        }
+        await query('UPDATE mcq_questions SET section_id = NULL WHERE section_id = $1', [id]);
+        await query('UPDATE coding_questions SET section_id = NULL WHERE section_id = $1', [id]);
+        const result = await query('DELETE FROM sections WHERE id = $1 RETURNING *', [id]);
+        if (result.rows.length === 0)
+            return res.status(404).json({ error: 'Section not found' });
+        res.json({ message: 'Section deleted successfully' });
+    }
+    catch (err) {
+        console.error("Error in DELETE /api/sections/:id:", err);
+        res.status(500).json({ error: err.message });
+    }
+});
+// Reorder Sections
+app.post(['/api/exams/:id/sections/reorder', '/api/assessments/:id/sections/reorder'], authenticate, requireRole('admin'), async (req, res) => {
+    try {
+        if (!(await examBelongsToOrg(req.params.id, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Exam not found' });
+        }
+        const { sectionIds } = req.body;
+        if (!Array.isArray(sectionIds))
+            return res.status(400).json({ error: 'sectionIds array is required' });
+        for (let index = 0; index < sectionIds.length; index++) {
+            if (isValidUuid(sectionIds[index])) {
+                await query('UPDATE sections SET sort_order = $1 WHERE id = $2', [index, sectionIds[index]]);
+            }
+        }
+        res.json({ message: 'Sections reordered successfully' });
+    }
+    catch (err) {
+        console.error("Error in section reorder:", err);
+        res.status(500).json({ error: err.message });
+    }
+});
+// Update MCQ Question
+app.put(['/api/exams/:id/mcq/:mcqId', '/api/mcq/:mcqId', '/api/exams/mcq/:mcqId'], authenticate, requireRole('admin'), async (req, res) => {
+    try {
+        const mcqId = req.params.mcqId || req.params.id;
+        if (!isValidUuid(mcqId)) {
+            return res.json({ id: mcqId, ...req.body, message: 'Mock MCQ updated' });
+        }
+        if (!(await mcqBelongsToOrg(mcqId, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Question not found' });
+        }
+        const { question, optionA, optionB, optionC, optionD, correctAnswer, marks, difficulty, contentBlocks, images, optionAImage, optionBImage, optionCImage, optionDImage } = req.body;
+        const optA = optionA ?? req.body.option_a;
+        const optB = optionB ?? req.body.option_b;
+        const optC = optionC ?? req.body.option_c;
+        const optD = optionD ?? req.body.option_d;
+        const corrAns = correctAnswer ?? req.body.correct_answer;
+        const optAImgRaw = optionAImage !== undefined ? optionAImage : req.body.option_a_image;
+        const optBImgRaw = optionBImage !== undefined ? optionBImage : req.body.option_b_image;
+        const optCImgRaw = optionCImage !== undefined ? optionCImage : req.body.option_c_image;
+        const optDImgRaw = optionDImage !== undefined ? optionDImage : req.body.option_d_image;
+        const optAImg = optAImgRaw === undefined ? '__KEEP_EXISTING__' : (optAImgRaw || null);
+        const optBImg = optBImgRaw === undefined ? '__KEEP_EXISTING__' : (optBImgRaw || null);
+        const optCImg = optCImgRaw === undefined ? '__KEEP_EXISTING__' : (optCImgRaw || null);
+        const optDImg = optDImgRaw === undefined ? '__KEEP_EXISTING__' : (optDImgRaw || null);
+        const cBlocks = contentBlocks ?? req.body.content_blocks;
+        const rawImages = images ?? req.body.images ?? req.body.questionImage ?? req.body.question_image;
+        // Validate options if provided (text OR image)
+        const hasOptA = optA !== undefined ? Boolean((optA && String(optA).trim()) || (optAImg && optAImg !== '__KEEP_EXISTING__')) : true;
+        const hasOptB = optB !== undefined ? Boolean((optB && String(optB).trim()) || (optBImg && optBImg !== '__KEEP_EXISTING__')) : true;
+        const hasOptC = optC !== undefined ? Boolean((optC && String(optC).trim()) || (optCImg && optCImg !== '__KEEP_EXISTING__')) : true;
+        const hasOptD = optD !== undefined ? Boolean((optD && String(optD).trim()) || (optDImg && optDImg !== '__KEEP_EXISTING__')) : true;
+        if (!hasOptA || !hasOptB || !hasOptC || !hasOptD) {
+            return res.status(400).json({ error: 'All MCQ options must contain either text or image content' });
+        }
+        const result = await query(`UPDATE mcq_questions
+       SET question = COALESCE($1, question),
+           option_a = COALESCE($2, option_a),
+           option_b = COALESCE($3, option_b),
+           option_c = COALESCE($4, option_c),
+           option_d = COALESCE($5, option_d),
+           correct_answer = COALESCE($6, correct_answer),
+           marks = COALESCE($7, marks),
+           difficulty = COALESCE($8, difficulty),
+           content_blocks = COALESCE($9, content_blocks),
+           images = COALESCE($10, images),
+           option_a_image = CASE WHEN $11::text = '__KEEP_EXISTING__' THEN option_a_image ELSE $11 END,
+           option_b_image = CASE WHEN $12::text = '__KEEP_EXISTING__' THEN option_b_image ELSE $12 END,
+           option_c_image = CASE WHEN $13::text = '__KEEP_EXISTING__' THEN option_c_image ELSE $13 END,
+           option_d_image = CASE WHEN $14::text = '__KEEP_EXISTING__' THEN option_d_image ELSE $14 END
+       WHERE id = $15 RETURNING *`, [
+            question, optA, optB, optC, optD, corrAns, marks, difficulty,
+            cBlocks !== undefined ? sanitizeJsonb(cBlocks) : null,
+            rawImages !== undefined ? sanitizeJsonb(rawImages) : null,
+            optAImg,
+            optBImg,
+            optCImg,
+            optDImg,
+            mcqId
+        ]);
+        if (result.rows.length === 0)
+            return res.status(404).json({ error: 'MCQ question not found' });
+        res.json(result.rows[0]);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// Update Coding Question
+app.put(['/api/exams/:id/coding/:codingId', '/api/coding/:codingId', '/api/exams/coding/:codingId'], authenticate, requireRole('admin'), async (req, res) => {
+    try {
+        const codingId = req.params.codingId || req.params.id;
+        if (!isValidUuid(codingId)) {
+            return res.json({ id: codingId, ...req.body, message: 'Mock coding question updated' });
+        }
+        if (!(await codingBelongsToOrg(codingId, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Question not found' });
+        }
+        const { title, description, difficulty, marks, language, starterCode, timeLimit, memoryLimit, contentBlocks, images, testCases } = req.body;
+        const result = await query(`UPDATE coding_questions
+       SET title = COALESCE($1, title),
+           description = COALESCE($2, description),
+           difficulty = COALESCE($3, difficulty),
+           marks = COALESCE($4, marks),
+           language = COALESCE($5, language),
+           starter_code = COALESCE($6, starter_code),
+           time_limit = COALESCE($7, time_limit),
+           memory_limit = COALESCE($8, memory_limit),
+           content_blocks = COALESCE($9, content_blocks),
+           images = COALESCE($10, images)
+       WHERE id = $11 RETURNING *`, [
+            title, description, difficulty, marks, language, starterCode, timeLimit, memoryLimit,
+            contentBlocks ? JSON.stringify(contentBlocks) : null,
+            images ? JSON.stringify(images) : null,
+            codingId
+        ]);
+        if (result.rows.length === 0)
+            return res.status(404).json({ error: 'Coding question not found' });
+        if (Array.isArray(testCases)) {
+            await query('DELETE FROM coding_test_cases WHERE question_id = $1', [codingId]);
+            for (const tc of testCases) {
+                await query('INSERT INTO coding_test_cases (question_id, input, expected_output, is_hidden) VALUES ($1, $2, $3, $4)', [codingId, tc.input || '', tc.expected_output || tc.expectedOutput || '', tc.isHidden === true]);
+            }
+        }
+        res.json(result.rows[0]);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// Delete MCQ Question
+app.delete(['/api/exams/:id/mcq/:mcqId', '/api/mcq/:mcqId', '/api/exams/mcq/:mcqId'], authenticate, requireRole('admin'), async (req, res) => {
+    try {
+        const mcqId = req.params.mcqId || req.params.id;
+        if (!isValidUuid(mcqId)) {
+            return res.json({ message: 'Mock MCQ question deleted successfully' });
+        }
+        if (!(await mcqBelongsToOrg(mcqId, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Question not found' });
+        }
+        await query('DELETE FROM mcq_questions WHERE id = $1', [mcqId]);
+        res.json({ message: 'MCQ question deleted successfully' });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// Delete Coding Question
+app.delete(['/api/exams/:id/coding/:codingId', '/api/coding/:codingId', '/api/exams/coding/:codingId'], authenticate, requireRole('admin'), async (req, res) => {
+    try {
+        const codingId = req.params.codingId || req.params.id;
+        if (!isValidUuid(codingId)) {
+            return res.json({ message: 'Mock coding question deleted successfully' });
+        }
+        if (!(await codingBelongsToOrg(codingId, getOrgId(req)))) {
+            return res.status(404).json({ error: 'Question not found' });
+        }
+        await query('DELETE FROM coding_test_cases WHERE question_id = $1', [codingId]);
+        await query('DELETE FROM coding_questions WHERE id = $1', [codingId]);
+        res.json({ message: 'Coding question deleted successfully' });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // --- STUDENT API ---
 // Active/Eligible exams
 app.get('/api/exams/student/active', authenticate, requireRole('student'), async (req, res) => {
     try {
         const { college_id, department_id, year, batch_id, trainer_id, id: studentId } = req.user;
-        const result = await query(`SELECT e.*, 
+        const result = await query(`SELECT e.*,
               (SELECT COUNT(*) FROM exam_attempts ea WHERE ea.exam_id = e.id AND ea.student_id = $6) as attempts_made
        FROM exams e
        WHERE e.college_id = $1
          AND (
            (e.batch_id IS NULL AND (e.department_id = $2 OR $2 = ANY(COALESCE(e.department_ids, '{}'))) AND e.year = $3)
            OR (e.batch_id IS NOT NULL AND e.batch_id = $4)
+           OR (e.id IN (SELECT exam_id FROM exam_batches WHERE batch_id = $4))
          )
          AND (e.trainer_id IS NULL OR e.trainer_id = $5)
-         AND e.is_published = TRUE 
-         AND e.schedule_date <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
-         AND (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') <= e.schedule_date + (GREATEST(COALESCE(e.window_open_minutes, 10), COALESCE(e.duration_minutes, 60)) * INTERVAL '1 minute')
+         AND e.is_published = TRUE
+         AND (
+           (e.schedule_type = 'flexible' AND (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') >= e.flexible_start AND (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') <= e.flexible_end)
+           OR (
+             COALESCE(e.schedule_type, 'fixed') != 'flexible'
+             AND e.schedule_date <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+             AND (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') <= e.schedule_date + (GREATEST(COALESCE(e.window_open_minutes, 10), COALESCE(e.duration_minutes, 60)) * INTERVAL '1 minute')
+           )
+         )
        ORDER BY e.schedule_date DESC`, [college_id, department_id, year, batch_id || null, trainer_id || null, studentId]);
         // Filters down active exams where they still have attempts left
         const eligible = result.rows.filter(row => parseInt(row.attempts_made) < parseInt(row.allowed_attempts));
@@ -709,14 +1413,26 @@ app.get('/api/exams/student/:id/instructions', authenticate, requireRole('studen
             return res.status(404).json({ error: 'Exam not found' });
         const examData = exam.rows[0];
         const now = new Date();
-        const sched = new Date(examData.schedule_date);
-        const windowOpenMins = examData.window_open_minutes !== null && examData.window_open_minutes !== undefined ? examData.window_open_minutes : 10;
-        const windowClose = new Date(sched.getTime() + windowOpenMins * 60 * 1000);
-        if (now < sched) {
-            return res.status(403).json({ error: 'This exam has not started yet.' });
+        if (examData.schedule_type === 'flexible') {
+            // Flexible exams have no single schedule_date/window — available
+            // anytime between flexible_start and flexible_end instead.
+            if (!examData.flexible_start || now < new Date(examData.flexible_start)) {
+                return res.status(403).json({ error: 'This exam has not started yet.' });
+            }
+            if (!examData.flexible_end || now > new Date(examData.flexible_end)) {
+                return res.status(403).json({ error: 'The entry window for this exam has closed.' });
+            }
         }
-        if (now > windowClose) {
-            return res.status(403).json({ error: 'The entry window for this exam has closed.' });
+        else {
+            const sched = new Date(examData.schedule_date);
+            const windowOpenMins = examData.window_open_minutes !== null && examData.window_open_minutes !== undefined ? examData.window_open_minutes : 10;
+            const windowClose = new Date(sched.getTime() + windowOpenMins * 60 * 1000);
+            if (now < sched) {
+                return res.status(403).json({ error: 'This exam has not started yet.' });
+            }
+            if (now > windowClose) {
+                return res.status(403).json({ error: 'The entry window for this exam has closed.' });
+            }
         }
         const attemptsResult = await query('SELECT count(*) FROM exam_attempts WHERE exam_id = $1 AND student_id = $2', [id, studentId]);
         const attemptsMade = parseInt(attemptsResult.rows[0].count);
@@ -750,14 +1466,26 @@ app.post('/api/exams/student/:id/start', authenticate, requireRole('student'), a
             return res.status(404).json({ error: 'Exam not found' });
         const examData = exam.rows[0];
         const now = new Date();
-        const sched = new Date(examData.schedule_date);
-        const windowOpenMins = examData.window_open_minutes !== null && examData.window_open_minutes !== undefined ? examData.window_open_minutes : 10;
-        const windowClose = new Date(sched.getTime() + windowOpenMins * 60 * 1000);
-        if (now < sched) {
-            return res.status(403).json({ error: 'This exam has not started yet.' });
+        if (examData.schedule_type === 'flexible') {
+            // Flexible exams have no single schedule_date/window — available
+            // anytime between flexible_start and flexible_end instead.
+            if (!examData.flexible_start || now < new Date(examData.flexible_start)) {
+                return res.status(403).json({ error: 'This exam has not started yet.' });
+            }
+            if (!examData.flexible_end || now > new Date(examData.flexible_end)) {
+                return res.status(403).json({ error: 'The entry window for this exam has closed.' });
+            }
         }
-        if (now > windowClose) {
-            return res.status(403).json({ error: 'The entry window for this exam has closed.' });
+        else {
+            const sched = new Date(examData.schedule_date);
+            const windowOpenMins = examData.window_open_minutes !== null && examData.window_open_minutes !== undefined ? examData.window_open_minutes : 10;
+            const windowClose = new Date(sched.getTime() + windowOpenMins * 60 * 1000);
+            if (now < sched) {
+                return res.status(403).json({ error: 'This exam has not started yet.' });
+            }
+            if (now > windowClose) {
+                return res.status(403).json({ error: 'The entry window for this exam has closed.' });
+            }
         }
         const attemptsResult = await query('SELECT count(*) FROM exam_attempts WHERE exam_id = $1 AND student_id = $2', [id, studentId]);
         const attemptsMade = parseInt(attemptsResult.rows[0].count);
@@ -784,11 +1512,40 @@ app.get('/api/exams/student/attempts/:attemptId', authenticate, async (req, res)
         const exam = await query('SELECT * FROM exams WHERE id = $1', [examId]);
         // Fetch Sections
         const sectionsResult = await query('SELECT * FROM sections WHERE exam_id = $1 ORDER BY sort_order ASC', [examId]);
-        const sections = sectionsResult.rows;
+        let sections = sectionsResult.rows;
+        if (sections.length === 0) {
+            sections = [{
+                    id: 'default-section',
+                    exam_id: examId,
+                    name: 'General Assessment',
+                    section_type: 'general',
+                    duration_minutes: null,
+                    sort_order: 0
+                }];
+        }
+        // Automatically calculate section duration based on total exam duration / sections count (P0 BUG 8)
+        const examObj = exam.rows[0];
+        const totalExamMins = examObj?.duration_minutes || 60;
+        const secCount = sections.length;
+        if (secCount > 0 && totalExamMins > 0) {
+            const baseMins = Math.floor(totalExamMins / secCount);
+            let remainderMins = totalExamMins - (baseMins * secCount);
+            sections = sections.map((sec) => {
+                let extra = 0;
+                if (remainderMins > 0) {
+                    extra = 1;
+                    remainderMins--;
+                }
+                return {
+                    ...sec,
+                    duration_minutes: baseMins + extra
+                };
+            });
+        }
         // Query MCQ questions (hide correct_answer during exam)
-        const mcqsResult = await query('SELECT id, section_id, question, option_a, option_b, option_c, option_d, marks, difficulty FROM mcq_questions WHERE exam_id = $1', [examId]);
+        const mcqsResult = await query('SELECT id, section_id, question, option_a, option_b, option_c, option_d, option_a_image, option_b_image, option_c_image, option_d_image, question_type, word_limit, evaluation_method, content_blocks, images, marks, difficulty FROM mcq_questions WHERE exam_id = $1', [examId]);
         // Query Coding questions
-        const codingRaw = await query('SELECT id, section_id, title, description, difficulty, marks, language, starter_code FROM coding_questions WHERE exam_id = $1', [examId]);
+        const codingRaw = await query('SELECT id, section_id, title, description, difficulty, marks, language, starter_code, time_limit, memory_limit, content_blocks, images FROM coding_questions WHERE exam_id = $1', [examId]);
         const codingQuestions = [];
         for (const cq of codingRaw.rows) {
             // Send visible test cases only
@@ -803,23 +1560,20 @@ app.get('/api/exams/student/attempts/:attemptId', authenticate, async (req, res)
         let finalCodings = [];
         const mcqRows = mcqsResult.rows;
         const codingRows = codingQuestions;
-        for (const sect of sections) {
-            let sectMcqs = mcqRows.filter((q) => q.section_id === sect.id);
+        const defaultSecId = sections[0].id;
+        for (let idx = 0; idx < sections.length; idx++) {
+            const sect = sections[idx];
+            let sectMcqs = mcqRows.filter((q) => q.section_id === sect.id || (!q.section_id && idx === 0) || (!sections.some((s) => s.id === q.section_id) && idx === 0));
             if (sect.randomize_questions) {
                 sectMcqs = seededShuffle(sectMcqs, attemptId);
             }
-            finalMcqs.push(...sectMcqs);
-            let sectCodings = codingRows.filter((q) => q.section_id === sect.id);
+            finalMcqs.push(...sectMcqs.map((q) => ({ ...q, section_id: sect.id })));
+            let sectCodings = codingRows.filter((q) => q.section_id === sect.id || (!q.section_id && idx === 0) || (!sections.some((s) => s.id === q.section_id) && idx === 0));
             if (sect.randomize_questions) {
                 sectCodings = seededShuffle(sectCodings, attemptId);
             }
-            finalCodings.push(...sectCodings);
+            finalCodings.push(...sectCodings.map((q) => ({ ...q, section_id: sect.id })));
         }
-        // Fallback for residual questions (if any exist without section_id or not mapped to existing sections)
-        const residualMcqs = mcqRows.filter((q) => !q.section_id || !sections.some((s) => s.id === q.section_id));
-        finalMcqs.push(...residualMcqs);
-        const residualCodings = codingRows.filter((q) => !q.section_id || !sections.some((s) => s.id === q.section_id));
-        finalCodings.push(...residualCodings);
         // Retrieve already recorded MCQ responses for this attempt
         const mcqResponses = await query('SELECT question_id, selected_option FROM mcq_responses WHERE attempt_id = $1', [attemptId]);
         const codingResponses = await query('SELECT question_id, code, language, status, test_cases_passed, total_test_cases FROM coding_responses WHERE attempt_id = $1', [attemptId]);
@@ -1360,79 +2114,119 @@ app.post('/api/exams/student/attempts/:attemptId/submit', authenticate, requireR
         catch (evalErr) {
             console.error('ERROR during auto-evaluating draft coding answers:', evalErr);
         }
-        // Compute MCQ scores
+        // Fetch sections for section-wise evaluation
+        const sectionsRes = await query('SELECT * FROM sections WHERE exam_id = $1 ORDER BY sort_order ASC', [examId]);
+        const sectionsList = sectionsRes.rows;
+        // Fetch questions and responses to calculate section-level breakdown
+        const allMcqs = await query('SELECT id, section_id, marks FROM mcq_questions WHERE exam_id = $1', [examId]);
+        const allCodings = await query('SELECT id, section_id, marks FROM coding_questions WHERE exam_id = $1', [examId]);
+        const userMcqResp = await query('SELECT question_id, marks_obtained FROM mcq_responses WHERE attempt_id = $1', [attemptId]);
+        const userCodingResp = await query('SELECT question_id, marks_obtained FROM coding_responses WHERE attempt_id = $1', [attemptId]);
+        const mcqRespMap = new Map();
+        for (const r of userMcqResp.rows)
+            mcqRespMap.set(r.question_id, parseInt(r.marks_obtained) || 0);
+        const codingRespMap = new Map();
+        for (const r of userCodingResp.rows)
+            codingRespMap.set(r.question_id, parseInt(r.marks_obtained) || 0);
+        // Compute Overall Scores
         const mcqsScoreRes = await query('SELECT COALESCE(SUM(marks_obtained), 0) as sum FROM mcq_responses WHERE attempt_id = $1', [attemptId]);
         const mcqScore = parseInt(mcqsScoreRes.rows[0].sum);
-        // Compute Coding scores
         const codingScoreRes = await query('SELECT COALESCE(SUM(marks_obtained), 0) as sum FROM coding_responses WHERE attempt_id = $1', [attemptId]);
         const codingScore = parseInt(codingScoreRes.rows[0].sum);
         const totalScore = mcqScore + codingScore;
-        // Find max score possible
         const mcqMaxRes = await query('SELECT COALESCE(SUM(marks), 0) as sum FROM mcq_questions WHERE exam_id = $1', [examId]);
         const codingMaxRes = await query('SELECT COALESCE(SUM(marks), 0) as sum FROM coding_questions WHERE exam_id = $1', [examId]);
-        const maxScorePossible = parseInt(mcqMaxRes.rows[0].sum) + parseInt(codingMaxRes.rows[0].sum);
-        const percentage = maxScorePossible > 0 ? (totalScore / maxScorePossible) * 100 : 0.0;
-        const overallPassedByScore = percentage >= exam.cutoff_percentage;
         const mcqMax = parseInt(mcqMaxRes.rows[0].sum);
         const codingMax = parseInt(codingMaxRes.rows[0].sum);
+        const maxScorePossible = mcqMax + codingMax;
+        const percentage = maxScorePossible > 0 ? (totalScore / maxScorePossible) * 100 : 0.0;
+        const overallPassedByScore = percentage >= (exam.cutoff_percentage || 50);
+        let allSectionsPassed = true;
+        let failedSectionReasons = [];
         let mcqSectionPassed = true;
-        let mcqPercentage = 0;
-        if (mcqMax > 0) {
-            mcqPercentage = (mcqScore / mcqMax) * 100;
-            if (exam.enable_section_cutoff) {
+        let codingSectionPassed = true;
+        if (sectionsList.length > 0) {
+            for (const s of sectionsList) {
+                const sMcqs = allMcqs.rows.filter((q) => q.section_id === s.id);
+                const sCodings = allCodings.rows.filter((q) => q.section_id === s.id);
+                const sMaxMarks = sMcqs.reduce((acc, q) => acc + (q.marks || 1), 0) +
+                    sCodings.reduce((acc, q) => acc + (q.marks || 10), 0);
+                const sObtainedMarks = sMcqs.reduce((acc, q) => acc + (mcqRespMap.get(q.id) || 0), 0) +
+                    sCodings.reduce((acc, q) => acc + (codingRespMap.get(q.id) || 0), 0);
+                const sPct = sMaxMarks > 0 ? (sObtainedMarks / sMaxMarks) * 100 : 0.0;
+                let sPassed = true;
+                if (s.enable_cutoff) {
+                    if (s.cutoff_marks !== null && s.cutoff_marks !== undefined && parseFloat(s.cutoff_marks) > 0) {
+                        sPassed = sObtainedMarks >= parseFloat(s.cutoff_marks);
+                    }
+                    else if (s.cutoff_percentage !== null && s.cutoff_percentage !== undefined) {
+                        sPassed = sPct >= parseFloat(s.cutoff_percentage);
+                    }
+                }
+                else if (exam.enable_section_cutoff) {
+                    if (s.section_type === 'mcq' && mcqMax > 0) {
+                        if (exam.mcq_cutoff_marks !== null && parseFloat(exam.mcq_cutoff_marks) > 0) {
+                            sPassed = mcqScore >= parseFloat(exam.mcq_cutoff_marks);
+                        }
+                        else {
+                            sPassed = (mcqScore / mcqMax) * 100 >= parseFloat(exam.mcq_cutoff_percentage || '50');
+                        }
+                    }
+                    else if (s.section_type === 'coding' && codingMax > 0) {
+                        if (exam.coding_cutoff_marks !== null && parseFloat(exam.coding_cutoff_marks) > 0) {
+                            sPassed = codingScore >= parseFloat(exam.coding_cutoff_marks);
+                        }
+                        else {
+                            sPassed = (codingScore / codingMax) * 100 >= parseFloat(exam.coding_cutoff_percentage || '50');
+                        }
+                    }
+                }
+                if (s.section_type === 'mcq')
+                    mcqSectionPassed = mcqSectionPassed && sPassed;
+                if (s.section_type === 'coding')
+                    codingSectionPassed = codingSectionPassed && sPassed;
+                if (!sPassed && (s.is_mandatory !== false || s.enable_cutoff || exam.enable_section_cutoff)) {
+                    allSectionsPassed = false;
+                    failedSectionReasons.push(`${s.name} section cutoff not cleared`);
+                }
+            }
+        }
+        else if (exam.enable_section_cutoff) {
+            if (mcqMax > 0) {
                 if (exam.mcq_cutoff_marks !== null && parseFloat(exam.mcq_cutoff_marks) > 0) {
                     mcqSectionPassed = mcqScore >= parseFloat(exam.mcq_cutoff_marks);
                 }
                 else {
-                    mcqSectionPassed = mcqPercentage >= parseFloat(exam.mcq_cutoff_percentage || '50.00');
+                    mcqSectionPassed = (mcqScore / mcqMax) * 100 >= parseFloat(exam.mcq_cutoff_percentage || '50');
+                }
+                if (!mcqSectionPassed) {
+                    allSectionsPassed = false;
+                    failedSectionReasons.push('MCQ section cutoff not cleared');
                 }
             }
-        }
-        let codingSectionPassed = true;
-        let codingPercentage = 0;
-        if (codingMax > 0) {
-            codingPercentage = (codingScore / codingMax) * 100;
-            if (exam.enable_section_cutoff) {
+            if (codingMax > 0) {
                 if (exam.coding_cutoff_marks !== null && parseFloat(exam.coding_cutoff_marks) > 0) {
                     codingSectionPassed = codingScore >= parseFloat(exam.coding_cutoff_marks);
                 }
                 else {
-                    codingSectionPassed = codingPercentage >= parseFloat(exam.coding_cutoff_percentage || '50.00');
+                    codingSectionPassed = (codingScore / codingMax) * 100 >= parseFloat(exam.coding_cutoff_percentage || '50');
+                }
+                if (!codingSectionPassed) {
+                    allSectionsPassed = false;
+                    failedSectionReasons.push('Coding section cutoff not cleared');
                 }
             }
         }
-        let finalPassed = overallPassedByScore;
+        let finalPassed = overallPassedByScore && allSectionsPassed;
         let failureReason = '';
-        if (exam.enable_section_cutoff) {
-            if (!mcqSectionPassed) {
-                finalPassed = false;
-                failureReason = 'MCQ section cutoff not cleared';
-            }
-            if (!codingSectionPassed) {
-                finalPassed = false;
-                if (failureReason) {
-                    failureReason += ' and Coding section cutoff not cleared';
-                }
-                else {
-                    failureReason = 'Coding section cutoff not cleared';
-                }
-            }
-            if (overallPassedByScore && !finalPassed) {
-                // Did not clear section cutoff(s) but met overall percentage
-            }
-            else if (!overallPassedByScore) {
-                if (failureReason) {
-                    failureReason += ' and overall cutoff not cleared';
-                }
-                else {
-                    failureReason = 'Overall cutoff not cleared';
-                }
+        if (!allSectionsPassed) {
+            failureReason = failedSectionReasons.join(' and ');
+            if (!overallPassedByScore) {
+                failureReason += ' and overall cutoff not cleared';
             }
         }
-        else {
-            if (!overallPassedByScore) {
-                failureReason = 'Overall cutoff not cleared';
-            }
+        else if (!overallPassedByScore) {
+            failureReason = 'Overall cutoff not cleared';
         }
         // Log result calculation details and score breakdown
         console.log(`[RESULT CALCULATION EVENT] Attempt: ${attemptId} | Student: ${studentId} | Exam: ${examId} | MCQ Score: ${mcqScore}/${mcqMaxRes.rows[0].sum} | Coding Score: ${codingScore}/${codingMaxRes.rows[0].sum} | Total Score: ${totalScore}/${maxScorePossible} | Percentage: ${percentage.toFixed(2)}% | Cutoff: ${exam.cutoff_percentage}% | Passed: ${finalPassed} | Failure Reason: ${failureReason || 'None'}`);
@@ -1551,10 +2345,13 @@ app.post('/api/exams/student/attempts/:attemptId/terminate', authenticate, requi
             return res.status(400).json({ error: 'Exam has already been submitted or terminated' });
         }
         const feedbackStr = `Exam automatically terminated: ${reason || 'Multiple warnings exceeded / screen violations detected.'}`;
+        const terminatedByName = req.user?.full_name || null;
+        const terminatedByRole = req.user?.role || null;
         await query(`UPDATE exam_attempts
        SET status = 'terminated', score = 0, percentage = 0.00, passed = FALSE, feedback = $1,
-           mcq_passed = FALSE, coding_passed = FALSE, failure_reason = $2
-       WHERE id = $3`, [feedbackStr, feedbackStr, attemptId]);
+           mcq_passed = FALSE, coding_passed = FALSE, failure_reason = $2,
+           terminated_by_name = $4, terminated_by_role = $5
+       WHERE id = $3`, [feedbackStr, feedbackStr, attemptId, terminatedByName, terminatedByRole]);
         // Retrieve student email and exam details to queue email notification
         try {
             const studentResult = await query('SELECT email, full_name FROM users WHERE id = $1', [attempt.student_id]);
@@ -1576,6 +2373,76 @@ app.post('/api/exams/student/attempts/:attemptId/terminate', authenticate, requi
             console.error('Failed to queue termination notification email:', notifyErr);
         }
         res.json({ success: true });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// Faculty/Admin manual termination — same attribution fields as the student
+// self-terminate endpoint above, but for an instructor stopping someone
+// else's ongoing attempt (faculty live-proctoring "Terminate" button).
+app.post('/api/exams/faculty/attempts/:attemptId/terminate', authenticate, async (req, res) => {
+    try {
+        const allowedRoles = ['faculty', 'admin', 'org_admin', 'super_admin'];
+        if (!req.user || !allowedRoles.includes(req.user.role)) {
+            return res.status(403).json({ error: 'Requires faculty or admin role' });
+        }
+        const { attemptId } = req.params;
+        const { reason } = req.body;
+        const attemptResult = await query('SELECT * FROM exam_attempts WHERE id = $1', [attemptId]);
+        if (attemptResult.rows.length === 0)
+            return res.status(404).json({ error: 'Attempt not found' });
+        const attempt = attemptResult.rows[0];
+        if (attempt.status !== 'ongoing') {
+            if (attempt.status === 'terminated') {
+                return res.json({ message: 'Exam has already been terminated' });
+            }
+            return res.status(400).json({ error: 'Exam has already been submitted or terminated' });
+        }
+        // Faculty may only terminate attempts belonging to a student in one of
+        // their own assigned batches — mirrors proctoring-service's faculty
+        // scoping. Same fallback as the live-monitor list: if this faculty has
+        // NO batch assignments at all (a config gap, not intentional
+        // restriction), don't hard-block them from a student they can already
+        // see in the (also-fallback-widened) live monitor.
+        if (req.user.role === 'faculty') {
+            const scopeCheck = await query(`SELECT 1 FROM users u
+         JOIN faculty_batches fb ON fb.batch_id = u.batch_id
+         WHERE u.id = $1 AND fb.faculty_id = $2`, [attempt.student_id, req.user.id]);
+            if (scopeCheck.rows.length === 0) {
+                const hasAnyBatchAssignment = await query(`SELECT 1 FROM faculty_batches WHERE faculty_id = $1 LIMIT 1`, [req.user.id]);
+                if (hasAnyBatchAssignment.rows.length > 0) {
+                    return res.status(403).json({ error: 'Access denied' });
+                }
+            }
+        }
+        // Fetch from DB rather than trusting req.user.full_name off the JWT —
+        // matches the pattern the faculty warn endpoint already uses, since not
+        // every login flow that issues a token populates full_name on it.
+        const terminatorResult = await query(`SELECT full_name FROM users WHERE id = $1`, [req.user.id]);
+        const terminatedByName = terminatorResult.rows[0]?.full_name || 'Faculty';
+        const terminatedByRole = req.user.role || 'admin';
+        const feedbackStr = `Exam terminated by ${terminatedByName} (${terminatedByRole}).${reason ? ` Reason: ${reason}` : ''}`;
+        await query(`UPDATE exam_attempts
+       SET status = 'terminated', score = 0, percentage = 0.00, passed = FALSE, feedback = $1,
+           mcq_passed = FALSE, coding_passed = FALSE, failure_reason = $1,
+           terminated_by_name = $2, terminated_by_role = $3
+       WHERE id = $4`, [feedbackStr, terminatedByName, terminatedByRole, attemptId]);
+        // Notify proctoring-service to kick the student's socket and broadcast
+        // the disconnect to admin/faculty monitors. Best-effort — if this fails
+        // the attempt is still terminated server-side; the student just won't
+        // see it live and will find out on their next submit/refresh attempt.
+        try {
+            await fetch('http://proctoring-service:4005/api/internal/terminate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ attemptId })
+            });
+        }
+        catch (notifyErr) {
+            console.log('Could not notify proctoring-service of termination:', notifyErr);
+        }
+        res.json({ success: true, terminated_by_name: terminatedByName, terminated_by_role: terminatedByRole });
     }
     catch (err) {
         res.status(500).json({ error: err.message });
@@ -1625,13 +2492,74 @@ app.get('/api/exams/student/attempts/:attemptId/result', authenticate, async (re
        FROM coding_questions cq
        LEFT JOIN coding_responses cr ON cr.question_id = cq.id AND cr.attempt_id = $1
        WHERE cq.exam_id = (SELECT exam_id FROM exam_attempts WHERE id = $1)`, [attemptId]);
+        // Compute section-wise results breakdown
+        const sectionsRes = await query('SELECT * FROM sections WHERE exam_id = $1 ORDER BY sort_order ASC', [attempt.exam_id]);
+        const allMcqQs = await query('SELECT id, section_id, marks FROM mcq_questions WHERE exam_id = $1', [attempt.exam_id]);
+        const allCodingQs = await query('SELECT id, section_id, marks FROM coding_questions WHERE exam_id = $1', [attempt.exam_id]);
+        const userMcqMap = new Map();
+        for (const r of mcqResponses.rows)
+            userMcqMap.set(r.question_id, parseInt(r.marks_obtained) || 0);
+        const userCodingMap = new Map();
+        for (const r of codingResponses.rows)
+            userCodingMap.set(r.question_id, parseInt(r.marks_obtained) || 0);
+        const sectionResults = sectionsRes.rows.map((s) => {
+            const sMcqs = allMcqQs.rows.filter((q) => q.section_id === s.id);
+            const sCodings = allCodingQs.rows.filter((q) => q.section_id === s.id);
+            const maxMarks = sMcqs.reduce((acc, q) => acc + (parseInt(q.marks) || 1), 0) +
+                sCodings.reduce((acc, q) => acc + (parseInt(q.marks) || 10), 0);
+            const obtainedMarks = sMcqs.reduce((acc, q) => acc + (userMcqMap.get(q.id) || 0), 0) +
+                sCodings.reduce((acc, q) => acc + (userCodingMap.get(q.id) || 0), 0);
+            const pct = maxMarks > 0 ? (obtainedMarks / maxMarks) * 100 : 0.0;
+            let passed = true;
+            if (s.enable_cutoff) {
+                if (s.cutoff_marks !== null && s.cutoff_marks !== undefined && parseFloat(s.cutoff_marks) > 0) {
+                    passed = obtainedMarks >= parseFloat(s.cutoff_marks);
+                }
+                else if (s.cutoff_percentage !== null && s.cutoff_percentage !== undefined) {
+                    passed = pct >= parseFloat(s.cutoff_percentage);
+                }
+            }
+            else if (attempt.enable_section_cutoff) {
+                if (s.section_type === 'mcq' && attempt.max_mcq > 0) {
+                    if (attempt.mcq_cutoff_marks > 0) {
+                        passed = attempt.mcq_score >= parseFloat(attempt.mcq_cutoff_marks);
+                    }
+                    else {
+                        passed = (attempt.mcq_score / attempt.max_mcq) * 100 >= parseFloat(attempt.mcq_cutoff_percentage || '50');
+                    }
+                }
+                else if (s.section_type === 'coding' && attempt.max_coding > 0) {
+                    if (attempt.coding_cutoff_marks > 0) {
+                        passed = attempt.coding_score >= parseFloat(attempt.coding_cutoff_marks);
+                    }
+                    else {
+                        passed = (attempt.coding_score / attempt.max_coding) * 100 >= parseFloat(attempt.coding_cutoff_percentage || '50');
+                    }
+                }
+            }
+            return {
+                id: s.id,
+                name: s.name,
+                description: s.description,
+                section_type: s.section_type,
+                is_mandatory: s.is_mandatory !== false,
+                enable_cutoff: s.enable_cutoff === true,
+                cutoff_percentage: s.cutoff_percentage !== null ? parseFloat(s.cutoff_percentage) : null,
+                cutoff_marks: s.cutoff_marks !== null ? parseFloat(s.cutoff_marks) : null,
+                maxMarks,
+                obtainedMarks,
+                percentage: parseFloat(pct.toFixed(2)),
+                passed
+            };
+        });
         res.json({
             attempt: {
                 ...attempt,
                 maxScore
             },
             mcqResponses: mcqResponses.rows,
-            codingResponses: codingResponses.rows
+            codingResponses: codingResponses.rows,
+            sectionResults
         });
     }
     catch (err) {
@@ -1656,78 +2584,6 @@ app.post('/api/exams/admin/generate-coding-question', authenticate, requireRole(
     catch (err) {
         console.error('Failed to generate coding question:', err.message);
         res.status(500).json({ error: 'AI Question Generation failed. Please try again or fill the details manually.' });
-    }
-});
-// Section Management endpoints
-app.get('/api/exams/:examId/sections', authenticate, async (req, res) => {
-    try {
-        const { examId } = req.params;
-        const result = await query('SELECT * FROM sections WHERE exam_id = $1 ORDER BY sort_order ASC', [examId]);
-        res.json(result.rows);
-    }
-    catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-app.post('/api/exams/:examId/sections', authenticate, requireRole('admin'), async (req, res) => {
-    try {
-        const { examId } = req.params;
-        const { name, description, sectionType, durationMinutes, randomizeQuestions, isMandatory, sortOrder } = req.body;
-        if (!name || !sectionType) {
-            return res.status(400).json({ error: 'Section Name and Section Type are required' });
-        }
-        const result = await query(`INSERT INTO sections (exam_id, name, description, section_type, duration_minutes, randomize_questions, is_mandatory, sort_order)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`, [examId, name, description || '', sectionType, durationMinutes || null, randomizeQuestions === true, isMandatory !== false, sortOrder || 0]);
-        res.status(201).json(result.rows[0]);
-    }
-    catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-app.put('/api/sections/:id', authenticate, requireRole('admin'), async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { name, description, durationMinutes, randomizeQuestions, isMandatory, sortOrder } = req.body;
-        if (!name) {
-            return res.status(400).json({ error: 'Section Name is required' });
-        }
-        const result = await query(`UPDATE sections 
-       SET name = $1, description = $2, duration_minutes = $3, randomize_questions = $4, is_mandatory = $5, sort_order = $6
-       WHERE id = $7 RETURNING *`, [name, description || '', durationMinutes || null, randomizeQuestions === true, isMandatory !== false, sortOrder || 0, id]);
-        if (result.rows.length === 0)
-            return res.status(404).json({ error: 'Section not found' });
-        res.json(result.rows[0]);
-    }
-    catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-app.delete('/api/sections/:id', authenticate, requireRole('admin'), async (req, res) => {
-    try {
-        const { id } = req.params;
-        const result = await query('DELETE FROM sections WHERE id = $1 RETURNING *', [id]);
-        if (result.rows.length === 0)
-            return res.status(404).json({ error: 'Section not found' });
-        res.json({ message: 'Section deleted successfully' });
-    }
-    catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-app.post('/api/exams/:examId/sections/reorder', authenticate, requireRole('admin'), async (req, res) => {
-    try {
-        const { examId } = req.params;
-        const { sectionIds } = req.body;
-        if (!sectionIds || !Array.isArray(sectionIds)) {
-            return res.status(400).json({ error: 'sectionIds array is required' });
-        }
-        for (let i = 0; i < sectionIds.length; i++) {
-            await query('UPDATE sections SET sort_order = $1 WHERE id = $2 AND exam_id = $3', [i, sectionIds[i], examId]);
-        }
-        res.json({ message: 'Sections reordered successfully' });
-    }
-    catch (err) {
-        res.status(500).json({ error: err.message });
     }
 });
 // Health check endpoints for Kubernetes liveness and readiness probes

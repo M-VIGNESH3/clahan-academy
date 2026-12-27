@@ -43,6 +43,8 @@ const nodemailer_1 = __importDefault(require("nodemailer"));
 const bullmq_1 = require("bullmq");
 const mail_1 = __importDefault(require("@sendgrid/mail"));
 const dotenv = __importStar(require("dotenv"));
+const pg_1 = require("pg");
+const jwt = __importStar(require("jsonwebtoken"));
 dotenv.config();
 process.on('uncaughtException', (err) => {
     console.error('Uncaught Exception in notification-service:', err);
@@ -52,12 +54,91 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 const app = (0, express_1.default)();
 const PORT = process.env.PORT || 4006;
+const JWT_SECRET = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || 'super_secret_access_token_key';
+const pool = new pg_1.Pool({
+    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@postgres:5432/clahan?sslmode=disable',
+    max: 20,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000,
+});
+pool.on('error', (err) => {
+    console.error('Unexpected error on idle pg client in notification-service:', err);
+});
+const query = (text, params) => pool.query(text, params);
+function authenticate(req, res, next) {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    if (!token)
+        return res.status(401).json({ error: 'Auth token required' });
+    jwt.verify(token, JWT_SECRET, (err, decoded) => {
+        if (err) {
+            console.error('Notification auth failed:', err?.message);
+            return res.status(403).json({ error: 'Invalid token' });
+        }
+        console.log('Notification auth success:', { role: decoded.role, userId: decoded.userId || decoded.id });
+        req.user = decoded;
+        next();
+    });
+}
 app.use((0, helmet_1.default)());
 app.use((0, cors_1.default)());
 app.use(express_1.default.json());
 // Health Check
 app.get('/health', (req, res) => {
     res.json({ status: 'healthy', service: 'notification-service' });
+});
+// GET /api/notifications/user — bell dropdown feed for the current user (any role)
+app.get('/api/notifications/user', authenticate, async (req, res) => {
+    try {
+        const userId = req.user?.userId || req.user?.id;
+        if (!userId) {
+            return res.status(401).json({ error: 'User ID missing from token' });
+        }
+        const result = await query(`SELECT * FROM in_app_notifications
+       WHERE user_id = $1
+       ORDER BY created_at DESC
+       LIMIT 20`, [userId]);
+        const unreadCount = result.rows.filter(n => !n.is_read).length;
+        res.json({
+            notifications: result.rows,
+            unreadCount
+        });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// POST /api/notifications/read/:id
+app.post('/api/notifications/read/:id', authenticate, async (req, res) => {
+    try {
+        const userId = req.user?.userId || req.user?.id;
+        if (!userId) {
+            return res.status(401).json({ error: 'User ID missing from token' });
+        }
+        await query(`UPDATE in_app_notifications
+       SET is_read = true
+       WHERE id = $1 AND user_id = $2`, [req.params.id, userId]);
+        res.json({ message: 'Marked as read' });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// POST /api/notifications/read-all
+app.post('/api/notifications/read-all', authenticate, async (req, res) => {
+    try {
+        const userId = req.user?.userId || req.user?.id;
+        if (!userId) {
+            return res.status(401).json({ error: 'User ID missing from token' });
+        }
+        await query(`UPDATE in_app_notifications
+       SET is_read = true
+       WHERE user_id = $1`, [userId]);
+        res.json({ message: 'All marked as read' });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 // Test SMTP connectivity diagnostic endpoint
 app.get('/api/notifications/test-smtp', (req, res) => {
@@ -128,6 +209,28 @@ const deliveryLogs = [];
 app.get('/api/notifications/logs', (req, res) => {
     res.json({ logs: deliveryLogs });
 });
+// Renders a date/time for email templates in IST — emails are read by
+// students/faculty in India, but the container this runs in is on UTC, so
+// every date shown to a recipient must go through this rather than a bare
+// toLocaleString() (which would render in the server's own timezone).
+const formatDateIST = (dateStr) => {
+    if (!dateStr)
+        return 'TBD';
+    try {
+        return new Date(dateStr).toLocaleString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+    }
+    catch {
+        return dateStr;
+    }
+};
 // Email templates compiler
 function compileEmail(event, payload) {
     const brandColor = '#4f46e5'; // Premium Indigo
@@ -201,7 +304,7 @@ function compileEmail(event, payload) {
         <h2 style="color: ${brandColor}; margin-bottom: 20px;">New Exam Scheduled</h2>
         <p>Dear <strong>${payload.fullName}</strong>,</p>
         <p>A new exam <strong>"${payload.examName}"</strong> has been published and is scheduled for you.</p>
-        <p><strong>Scheduled Time:</strong> ${new Date(payload.scheduleDate).toLocaleString()}</p>
+        <p><strong>Scheduled Time:</strong> ${formatDateIST(payload.scheduleDate)}</p>
         <p>Please review the rules and ensure your web-camera and microphone are properly configured before opening the exam environment.</p>
       `;
             break;
@@ -370,6 +473,13 @@ worker.on('failed', (job, err) => {
             details: debugDetails
         });
     }
+});
+// Health check endpoints for Kubernetes liveness and readiness probes
+app.get('/healthz', (_req, res) => {
+    res.status(200).json({ status: 'ok', service: 'notification-service' });
+});
+app.get('/ready', (_req, res) => {
+    res.status(200).json({ status: 'ready', service: 'notification-service' });
 });
 app.listen(PORT, () => {
     console.log(`Notification Service running REST API on port ${PORT}`);

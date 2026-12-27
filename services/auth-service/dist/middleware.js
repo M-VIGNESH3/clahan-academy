@@ -49,11 +49,20 @@ function authenticateToken(req, res, next) {
         }
         req.user = {
             id: decoded.id,
+            userId: decoded.userId || decoded.id,
             email: decoded.email,
             role: decoded.role,
             college_id: decoded.college_id,
             department_id: decoded.department_id,
+            batch_id: decoded.batch_id,
+            trainer_id: decoded.trainer_id,
+            roll_number: decoded.roll_number,
+            full_name: decoded.full_name,
             year: decoded.year,
+            orgId: decoded.orgId,
+            dashboardRoute: decoded.dashboardRoute,
+            isImpersonating: decoded.isImpersonating,
+            originalUserId: decoded.originalUserId,
         };
         next();
     });
