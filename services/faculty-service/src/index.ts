@@ -612,6 +612,46 @@ app.post('/api/faculty/questions/bulk-upload',
   }
 );
 
+// Parse RFC-4180 CSV content properly handling double quotes, escaped quotes (""),
+// embedded commas, and multi-line cells (e.g. Python code exported from Excel).
+function parseCsvRecords(csvText: string): string[][] {
+  const normalized = (csvText || '').replace(/^\ufeff/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < normalized.length; i++) {
+    const char = normalized[i];
+    if (char === '"') {
+      if (inQuotes && normalized[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === ',' && !inQuotes) {
+      row.push(current.trim());
+      current = '';
+    } else if (char === '\n' && !inQuotes) {
+      row.push(current.trim());
+      if (row.some(cell => cell.length > 0)) {
+        rows.push(row);
+      }
+      row = [];
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+
+  row.push(current.trim());
+  if (row.some(cell => cell.length > 0)) {
+    rows.push(row);
+  }
+  return rows;
+}
+
 // POST /api/faculty/questions/bulk-upload-csv
 // Mirrors the admin exam wizard's CSV-paste import flow, but saves into question_bank
 app.post('/api/faculty/questions/bulk-upload-csv',
@@ -635,39 +675,20 @@ app.post('/api/faculty/questions/bulk-upload-csv',
 
       // Parse CSV — same format as admin
       // Columns: Question, Option A, Option B, Option C, Option D, Correct Answer, Marks, Difficulty
-      const lines = csvText
-        .split('\n')
-        .map((l: string) => l.trim())
-        .filter((l: string) => l.length > 0);
+      const records = parseCsvRecords(csvText);
 
-      if (lines.length < 2) {
+      if (records.length < 2) {
         return res.status(400).json({ error: 'CSV must have header + data rows' });
       }
 
       // Skip header row
-      const dataLines = lines.slice(1);
+      const dataLines = records.slice(1);
       let imported = 0;
       let failed = 0;
       const errors: string[] = [];
 
       for (let i = 0; i < dataLines.length; i++) {
-        const row = dataLines[i];
-
-        // Handle quoted CSV
-        const cols: string[] = [];
-        let current = '';
-        let inQuotes = false;
-        for (const char of row) {
-          if (char === '"') {
-            inQuotes = !inQuotes;
-          } else if (char === ',' && !inQuotes) {
-            cols.push(current.trim());
-            current = '';
-          } else {
-            current += char;
-          }
-        }
-        cols.push(current.trim());
+        const cols = dataLines[i];
 
         const question = cols[0] || '';
         const optA = cols[1] || '';

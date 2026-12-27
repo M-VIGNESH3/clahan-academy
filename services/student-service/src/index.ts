@@ -176,24 +176,43 @@ app.get('/api/student/dashboard/summary', authenticateStudent, async (req: Authe
     // "Future" for a flexible exam means its availability window hasn't opened yet.
     const upcoming = await query(
       `SELECT e.*, c.name as college_name, d.name as department_name,
-              (SELECT name FROM batches b WHERE b.id = e.batch_id) as batch_name
+              COALESCE(
+                (SELECT string_agg(b2.name, ', ')
+                 FROM exam_batches eb
+                 JOIN batches b2 ON b2.id = eb.batch_id
+                 WHERE eb.exam_id = e.id),
+                (SELECT name FROM batches b WHERE b.id = e.batch_id)
+              ) as batch_name
        FROM exams e
        LEFT JOIN colleges c ON e.college_id = c.id
        LEFT JOIN departments d ON e.department_id = d.id
-       WHERE e.college_id = $1 AND e.is_published = TRUE
+       WHERE (e.college_id IS NULL OR e.college_id = $1) AND e.is_published = TRUE
          AND (
            (e.schedule_type = 'flexible' AND e.flexible_start > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC'))
            OR (COALESCE(e.schedule_type, 'fixed') != 'flexible' AND e.schedule_date > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC'))
          )
          AND (
-           (e.batch_id IS NOT NULL AND e.batch_id = $4)
-           OR (e.id IN (SELECT exam_id FROM exam_batches WHERE batch_id = $4))
-           OR
-           (e.batch_id IS NULL AND (e.department_id = $2 OR $2 = ANY(COALESCE(e.department_ids, '{}'))) AND e.year = $3)
+           (e.batch_id IS NOT NULL AND (e.batch_id = $4 OR e.batch_id IN (SELECT batch_id FROM batch_students WHERE student_id = $6)))
+           OR (e.id IN (SELECT eb.exam_id FROM exam_batches eb WHERE eb.batch_id = $4 OR eb.batch_id IN (SELECT batch_id FROM batch_students WHERE student_id = $6)))
+           OR (
+             e.batch_id IS NULL
+             AND NOT EXISTS (SELECT 1 FROM exam_batches eb WHERE eb.exam_id = e.id)
+             AND (
+               (e.department_id IS NULL AND COALESCE(cardinality(e.department_ids), 0) = 0)
+               OR e.department_id = $2
+               OR $2 = ANY(COALESCE(e.department_ids, '{}'))
+             )
+             AND (
+               e.year IS NULL
+               OR TRIM(e.year) = ''
+               OR LOWER(TRIM(e.year)) IN ('all', 'all years', 'all academic years')
+               OR LOWER(TRIM(COALESCE($3, ''))) = LOWER(TRIM(e.year))
+             )
+           )
          )
          AND (e.trainer_id IS NULL OR e.trainer_id = $5)
        ORDER BY e.schedule_date ASC`,
-      [collegeId, departmentId, year, batchId, trainerId || null]
+      [collegeId || null, departmentId || null, year || null, batchId || null, trainerId || null, studentId]
     );
 
     // Active Exams (scheduled in the past/present, still open, or simply published with allowed attempts left)
@@ -201,9 +220,15 @@ app.get('/api/student/dashboard/summary', authenticateStudent, async (req: Authe
     const active = await query(
       `SELECT e.*,
               (SELECT COUNT(*) FROM exam_attempts ea WHERE ea.exam_id = e.id AND ea.student_id = $5) as attempts_made,
-              (SELECT name FROM batches b WHERE b.id = e.batch_id) as batch_name
+              COALESCE(
+                (SELECT string_agg(b2.name, ', ')
+                 FROM exam_batches eb
+                 JOIN batches b2 ON b2.id = eb.batch_id
+                 WHERE eb.exam_id = e.id),
+                (SELECT name FROM batches b WHERE b.id = e.batch_id)
+              ) as batch_name
        FROM exams e
-       WHERE e.college_id = $1 AND e.is_published = TRUE
+       WHERE (e.college_id IS NULL OR e.college_id = $1) AND e.is_published = TRUE
          AND (
            (e.schedule_type = 'flexible' AND (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') >= e.flexible_start AND (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') <= e.flexible_end)
            OR (
@@ -213,14 +238,27 @@ app.get('/api/student/dashboard/summary', authenticateStudent, async (req: Authe
            )
          )
          AND (
-           (e.batch_id IS NOT NULL AND e.batch_id = $4)
-           OR (e.id IN (SELECT exam_id FROM exam_batches WHERE batch_id = $4))
-           OR
-           (e.batch_id IS NULL AND (e.department_id = $2 OR $2 = ANY(COALESCE(e.department_ids, '{}'))) AND e.year = $3)
+           (e.batch_id IS NOT NULL AND (e.batch_id = $4 OR e.batch_id IN (SELECT batch_id FROM batch_students WHERE student_id = $5)))
+           OR (e.id IN (SELECT eb.exam_id FROM exam_batches eb WHERE eb.batch_id = $4 OR eb.batch_id IN (SELECT batch_id FROM batch_students WHERE student_id = $5)))
+           OR (
+             e.batch_id IS NULL
+             AND NOT EXISTS (SELECT 1 FROM exam_batches eb WHERE eb.exam_id = e.id)
+             AND (
+               (e.department_id IS NULL AND COALESCE(cardinality(e.department_ids), 0) = 0)
+               OR e.department_id = $2
+               OR $2 = ANY(COALESCE(e.department_ids, '{}'))
+             )
+             AND (
+               e.year IS NULL
+               OR TRIM(e.year) = ''
+               OR LOWER(TRIM(e.year)) IN ('all', 'all years', 'all academic years')
+               OR LOWER(TRIM(COALESCE($3, ''))) = LOWER(TRIM(e.year))
+             )
+           )
          )
          AND (e.trainer_id IS NULL OR e.trainer_id = $6)
        ORDER BY e.schedule_date DESC`,
-      [collegeId, departmentId, year, batchId, studentId, trainerId || null]
+      [collegeId || null, departmentId || null, year || null, batchId || null, studentId, trainerId || null]
     );
 
     // Filter active exams where attempts_made < allowed_attempts
@@ -296,16 +334,29 @@ app.get('/api/student/notifications', authenticateStudent, async (req: Authentic
     // Let's dynamically generate a list of relevant in-app announcements
     const publishedExams = await query(
       `SELECT id, name, schedule_date FROM exams e
-       WHERE college_id = $1 AND is_published = TRUE
+       WHERE (e.college_id IS NULL OR e.college_id = $1) AND e.is_published = TRUE
          AND (
-           (batch_id IS NOT NULL AND batch_id = $4)
-           OR (e.id IN (SELECT exam_id FROM exam_batches WHERE batch_id = $4))
-           OR
-           (batch_id IS NULL AND (department_id = $2 OR $2 = ANY(COALESCE(department_ids, '{}'))) AND year = $3)
+           (e.batch_id IS NOT NULL AND (e.batch_id = $4 OR e.batch_id IN (SELECT batch_id FROM batch_students WHERE student_id = $6)))
+           OR (e.id IN (SELECT eb.exam_id FROM exam_batches eb WHERE eb.batch_id = $4 OR eb.batch_id IN (SELECT batch_id FROM batch_students WHERE student_id = $6)))
+           OR (
+             e.batch_id IS NULL
+             AND NOT EXISTS (SELECT 1 FROM exam_batches eb WHERE eb.exam_id = e.id)
+             AND (
+               (e.department_id IS NULL AND COALESCE(cardinality(e.department_ids), 0) = 0)
+               OR e.department_id = $2
+               OR $2 = ANY(COALESCE(e.department_ids, '{}'))
+             )
+             AND (
+               e.year IS NULL
+               OR TRIM(e.year) = ''
+               OR LOWER(TRIM(e.year)) IN ('all', 'all years', 'all academic years')
+               OR LOWER(TRIM(COALESCE($3, ''))) = LOWER(TRIM(e.year))
+             )
+           )
          )
-         AND (trainer_id IS NULL OR trainer_id = $5)
+         AND (e.trainer_id IS NULL OR e.trainer_id = $5)
        ORDER BY schedule_date DESC LIMIT 20`,
-      [collegeId, departmentId, year, batchId, trainerId || null]
+      [collegeId || null, departmentId || null, year || null, batchId || null, trainerId || null, studentId]
     );
 
     const notifications: any[] = [];
@@ -337,7 +388,7 @@ app.get('/api/student/notifications', authenticateStudent, async (req: Authentic
       notifications.push({
         id: `result-${attempt.id}`,
         title: `Result Available: ${attempt.exam_name}`,
-        message: `Your result for "${attempt.exam_name}" is available. Score: ${attempt.percentage}% â€” ${resultText}.`,
+        message: `Your result for "${attempt.exam_name}" is available. Score: ${attempt.percentage}% — ${resultText}.`,
         createdAt: attempt.attempt_date,
         type: 'result_published'
       });

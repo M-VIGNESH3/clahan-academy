@@ -1,13 +1,18 @@
-# Graph Report - .  (2026-07-26)
+# Graph Report - clahan academy  (2026-12-27)
 
 ## Corpus Check
-- 3 files · ~99,999 words
+- 92 files · ~184,862 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1815 nodes · 2090 edges · 164 communities (118 shown, 46 thin omitted)
+- 1965 nodes · 2170 edges · 166 communities (125 shown, 41 thin omitted)
 - Extraction: 93% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 133 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `59a11884`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - [[_COMMUNITY_Community 0|Community 0]]
@@ -169,6 +174,8 @@
 - [[_COMMUNITY_Community 161|Community 161]]
 - [[_COMMUNITY_Community 162|Community 162]]
 - [[_COMMUNITY_Community 163|Community 163]]
+- [[_COMMUNITY_Community 164|Community 164]]
+- [[_COMMUNITY_Community 165|Community 165]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `Azure Container Apps (ACA)` - 22 edges
@@ -223,7 +230,7 @@
 - **CI/CD pipeline flow: build, deploy, and infrastructure apply** — build_yml_workflow, deploy_yml_workflow, terraform_apply_workflow, services_readme [EXTRACTED 1.00]
 - **Local demo/evaluation infra stack standing in for managed Azure services** — postgres_deployment, redis_deployment, dockercompose_postgres, dockercompose_redis [INFERRED 0.85]
 
-## Communities (164 total, 46 thin omitted)
+## Communities (166 total, 41 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.06
@@ -234,12 +241,12 @@ Cohesion: 0.05
 Nodes (47): ServiceAccount: clahan-admin-sa, SecretProviderClass: clahan-admin-secrets, NetworkPolicy: ai-netpol, AI Node NetworkPolicy, AI SecretProviderClass, NetworkPolicy: app-netpol, Exam and Proctoring (AI Clients) NetworkPolicy, App Common NetworkPolicy (+39 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.05
-Nodes (40): app, AuthenticatedRequest, limiter, pool, cleanCorrect, cleanOptionText, cleanSelected, codingRespMap (+32 more)
+Cohesion: 0.06
+Nodes (32): dependencies, bcryptjs, bullmq, cors, csv-parse, dotenv, express, express-rate-limit (+24 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.05
-Nodes (39): app, AuthenticatedRequest, dataRows, limiter, lines, notificationPayloads, notificationQueue, parsed (+31 more)
+Cohesion: 0.03
+Nodes (64): allowedRoles, app, AuthenticatedRequest, dataRows, limiter, lines, notificationPayloads, notificationQueue (+56 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.08
@@ -254,8 +261,8 @@ Cohesion: 0.12
 Nodes (35): Admin Service Deployment, AI Service Deployment, AI Models PVC, ArgoCD Application: clahan-academy (dev), Auth Service Deployment, Clahan Academy Helm Chart, Exam Service Deployment, Frontend Service Deployment (+27 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.07
-Nodes (32): app, now, pool, query(), server, activeAttemptIds, activeOnly, activeSessions (+24 more)
+Cohesion: 0.05
+Nodes (41): ADMIN_TIER_ROLES, allowedRoles, app, AuthenticatedRequest, now, params, pool, query() (+33 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.06
@@ -283,7 +290,7 @@ Nodes (28): dependencies, axios, bullmq, cors, csv-parse, dotenv, express, expre
 
 ### Community 14 - "Community 14"
 Cohesion: 0.07
-Nodes (27): dependencies, clsx, lucide-react, @monaco-editor/react, react, react-dom, socket.io-client, tailwind-merge (+19 more)
+Nodes (29): dependencies, clsx, lucide-react, @monaco-editor/react, react, react-dom, react-is, recharts (+21 more)
 
 ### Community 15 - "Community 15"
 Cohesion: 0.08
@@ -306,8 +313,8 @@ Cohesion: 0.08
 Nodes (24): 1. Install Nginx and Certbot, 1. Modify `docker-compose.yml`, 2. Configure the Nginx Site, 2. Create the `Caddyfile`, 3. Provision Let's Encrypt SSL Certificates, code:bash (# Update package list and install requirements), code:bash (sudo certbot --nginx -d clahanacademy.com -d www.clahanacade), code:bash (# 1. Build and launch all core services in background mode) (+16 more)
 
 ### Community 20 - "Community 20"
-Cohesion: 0.08
-Nodes (24): dependencies, bullmq, cors, dotenv, express, helmet, nodemailer, redis (+16 more)
+Cohesion: 0.07
+Nodes (28): dependencies, bullmq, cors, dotenv, express, helmet, jsonwebtoken, nodemailer (+20 more)
 
 ### Community 21 - "Community 21"
 Cohesion: 0.08
@@ -315,11 +322,11 @@ Nodes (24): dependencies, cors, dotenv, express, express-rate-limit, helmet, jso
 
 ### Community 22 - "Community 22"
 Cohesion: 0.08
-Nodes (24): dependencies, cors, dotenv, express, express-rate-limit, helmet, jsonwebtoken, pg (+16 more)
+Nodes (25): dependencies, cors, dotenv, exceljs, express, express-rate-limit, helmet, jsonwebtoken (+17 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.09
-Nodes (19): app, AuthenticatedRequest, limiter, pool, app, AuthenticatedRequest, limiter, pool (+11 more)
+Cohesion: 0.07
+Nodes (23): ADMIN_TIER_ROLES, app, AuthenticatedRequest, limiter, pool, workbook, allScores, allSkillsWithData (+15 more)
 
 ### Community 24 - "Community 24"
 Cohesion: 0.08
@@ -338,16 +345,16 @@ Cohesion: 0.10
 Nodes (23): Admin Service, Clahan AI ServiceAccount, AI Service, Clahan Auth ServiceAccount, Auth Service, Clahan Config ConfigMap, Clahan Exam ServiceAccount, Exam Service (+15 more)
 
 ### Community 28 - "Community 28"
-Cohesion: 0.11
-Nodes (16): app, limiter, notificationQueue, parsed, redisClient, server, initDb(), pool (+8 more)
+Cohesion: 0.08
+Nodes (21): app, limiter, notificationQueue, parsed, redisClient, server, initDb(), pool (+13 more)
 
 ### Community 29 - "Community 29"
 Cohesion: 0.11
 Nodes (22): Architecture Overview, Clahan-Academy Online Exam Platform Infrastructure (Active-Standby DR), Cleanup, code:block1 (+-----------------------------+), code:bash (az login), code:bash (cd scripts), code:bash (./init-workspaces.sh), code:bash (# List all workspaces) (+14 more)
 
 ### Community 30 - "Community 30"
-Cohesion: 0.09
-Nodes (17): app, AuthenticatedRequest, dataRows, limiter, lines, notificationPayloads, notificationQueue, parsed (+9 more)
+Cohesion: 0.06
+Nodes (22): app, AuthenticatedRequest, dataRows, limiter, lines, notificationPayloads, notificationQueue, orgId (+14 more)
 
 ### Community 31 - "Community 31"
 Cohesion: 0.11
@@ -366,12 +373,12 @@ Cohesion: 0.16
 Nodes (18): Admin Service, Auth Service, Frontend Service, PostgreSQL, Proctoring Service, Redis, Student Service, Global OTP Bypass Code (333333) (+10 more)
 
 ### Community 35 - "Community 35"
-Cohesion: 0.20
-Nodes (14): ResultReportProps, ResultReportView(), App(), Attempt, CodingQuestion, College, Department, Exam (+6 more)
+Cohesion: 0.11
+Nodes (16): ExamSubmissionController(), ExamSubmissionControllerProps, NavigationRuleSettings(), NavigationRuleSettingsProps, QuestionFooter(), QuestionFooterProps, SubmissionPolicySettings(), SubmissionPolicySettingsProps (+8 more)
 
 ### Community 36 - "Community 36"
-Cohesion: 0.18
-Nodes (13): ErrorBoundaryProps, ErrorBoundaryState, SafeOptionRenderer(), SafeOptionRendererProps, QuestionPreview(), QuestionPreviewProps, RichContentRenderer(), RichContentRendererProps (+5 more)
+Cohesion: 0.22
+Nodes (11): QuestionPreview(), QuestionPreviewProps, RichContentRenderer(), RichContentRendererProps, RichTextEditorProps, CodingQuestion, MCQQuestion, ContentBlock (+3 more)
 
 ### Community 37 - "Community 37"
 Cohesion: 0.11
@@ -434,8 +441,8 @@ Cohesion: 0.14
 Nodes (13): compilerOptions, esModuleInterop, forceConsistentCasingInFileNames, lib, module, moduleResolution, outDir, resolveJsonModule (+5 more)
 
 ### Community 52 - "Community 52"
-Cohesion: 0.14
-Nodes (12): app, parsed, deliveryLogs, sendGridFrom, sendGridKey, smtpFrom, smtpHost, smtpPass (+4 more)
+Cohesion: 0.11
+Nodes (16): app, AuthenticatedRequest, parsed, pool, compileEmail(), deliveryLogs, formatDateIST(), sendGridFrom (+8 more)
 
 ### Community 53 - "Community 53"
 Cohesion: 0.14
@@ -598,8 +605,8 @@ Cohesion: 0.40
 Nodes (5): code:json ({), code:json ({), Exam Service (`exam-service` - Port 4004), `POST /api/exams/student/attempts/:attemptId/submit`, `POST /api/exams/student/attempts/:attemptId/submit-code`
 
 ### Community 93 - "Community 93"
-Cohesion: 0.40
-Nodes (5): query(), now, query(), now, validateAttemptNotExpired()
+Cohesion: 0.29
+Nodes (7): now, query(), codingBelongsToOrg(), examBelongsToOrg(), mcqBelongsToOrg(), sectionBelongsToOrg(), validateAttemptNotExpired()
 
 ### Community 94 - "Community 94"
 Cohesion: 0.50
@@ -620,6 +627,10 @@ Nodes (4): Azure Active Directory / Managed Identities, Azure Key Vault, Securit
 ### Community 98 - "Community 98"
 Cohesion: 0.50
 Nodes (3): code:hcl (module "container_apps" {), Container Apps Module, Usage Example
+
+### Community 99 - "Community 99"
+Cohesion: 0.22
+Nodes (5): ErrorBoundaryProps, ErrorBoundaryState, QuestionErrorBoundary, SafeOptionRenderer(), SafeOptionRendererProps
 
 ### Community 100 - "Community 100"
 Cohesion: 0.50
@@ -677,6 +688,30 @@ Nodes (3): Automation Account (DR Failover Runbook), PostgreSQL Flex GP_D4s_v3 1
 Cohesion: 1.00
 Nodes (3): Prometheus/Grafana Monitoring Stack Launch, Grafana Service, Prometheus Service
 
+### Community 115 - "Community 115"
+Cohesion: 0.07
+Nodes (29): dependencies, bcryptjs, bullmq, cors, csv-parse, dotenv, express, express-rate-limit (+21 more)
+
+### Community 117 - "Community 117"
+Cohesion: 0.11
+Nodes (15): app, AuthenticatedRequest, pool, records, workbook, answer, buffer, dataLines (+7 more)
+
+### Community 118 - "Community 118"
+Cohesion: 0.14
+Nodes (13): compilerOptions, esModuleInterop, forceConsistentCasingInFileNames, lib, module, moduleResolution, outDir, resolveJsonModule (+5 more)
+
+### Community 119 - "Community 119"
+Cohesion: 0.14
+Nodes (13): compilerOptions, esModuleInterop, forceConsistentCasingInFileNames, lib, module, moduleResolution, outDir, resolveJsonModule (+5 more)
+
+### Community 164 - "Community 164"
+Cohesion: 0.22
+Nodes (5): app, AuthenticatedRequest, params, pool, normalizedSlug
+
+### Community 165 - "Community 165"
+Cohesion: 0.50
+Nodes (3): ResultReportProps, ResultReportView(), formatTime()
+
 ## Ambiguous Edges - Review These
 - `Azure Container Apps (ACA)` → `Terraform IaC`  [AMBIGUOUS]
   azure_architecture.md · relation: conceptually_related_to
@@ -712,9 +747,9 @@ Nodes (3): Prometheus/Grafana Monitoring Stack Launch, Grafana Service, Promethe
   kubernetes/namespace.yaml · relation: rationale_for
 
 ## Knowledge Gaps
-- **949 isolated node(s):** `build-and-push.sh script`, `copy-env-examples.sh script`, `deploy.sh script`, `version`, `isEnabled` (+944 more)
+- **1126 isolated node(s):** `build-and-push.sh script`, `copy-env-examples.sh script`, `deploy.sh script`, `allow`, `version` (+1121 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **46 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_

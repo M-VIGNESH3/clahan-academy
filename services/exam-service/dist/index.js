@@ -337,7 +337,13 @@ app.get('/api/exams/admin', authenticate, requireRole('admin'), async (req, res)
                 WHERE dept.id = ANY(COALESCE(e.department_ids, '{}'))),
                d.name
              ) as department_name,
-             b.name as batch_name,
+             COALESCE(
+               (SELECT string_agg(b2.name, ', ')
+                FROM exam_batches eb
+                JOIN batches b2 ON b2.id = eb.batch_id
+                WHERE eb.exam_id = e.id),
+               b.name
+             ) as batch_name,
              t.name as trainer_name,
              (SELECT COUNT(*) FROM mcq_questions mq WHERE mq.exam_id = e.id) as mcq_count,
              (SELECT COUNT(*) FROM coding_questions cq WHERE cq.exam_id = e.id) as coding_count
@@ -367,18 +373,21 @@ app.post('/api/exams', authenticate, requireRole('admin'), async (req, res) => {
         // super_admin request may target an arbitrary college via the body.
         const orgId = getOrgId(req);
         const finalCollegeId = orgId || collegeId || null;
+        const hasBatches = Boolean(batchId) || (Array.isArray(req.body.batchIds) && req.body.batchIds.length > 0);
+        const finalBatchId = isValidUuid(batchId)
+            ? batchId
+            : (Array.isArray(req.body.batchIds) && isValidUuid(req.body.batchIds[0]) ? req.body.batchIds[0] : null);
         let finalDeptId = null;
         let finalDeptIds = [];
         let finalYear = null;
-        if (finalCollegeId && !batchId) {
-            finalDeptId = departmentId || (departmentIds && departmentIds[0]) || null;
-            finalDeptIds = departmentIds || (departmentId ? [departmentId] : []);
-            finalYear = year || null;
-        }
-        else if (batchId) {
-            finalDeptId = null;
-            finalDeptIds = [];
-            finalYear = null;
+        if (!hasBatches) {
+            if (finalCollegeId) {
+                finalDeptIds = Array.isArray(departmentIds)
+                    ? departmentIds.filter((d) => isValidUuid(d))
+                    : (isValidUuid(departmentId) ? [departmentId] : []);
+                finalDeptId = isValidUuid(departmentId) ? departmentId : (finalDeptIds[0] || null);
+            }
+            finalYear = year && String(year).trim() !== '' ? String(year).trim() : null;
         }
         const submissionModeValue = req.body.submissionMode || req.body.submission_mode || 'manual';
         const skillCategoryValue = req.body.skillCategory || req.body.skill_category || null;
@@ -391,7 +400,7 @@ app.post('/api/exams', authenticate, requireRole('admin'), async (req, res) => {
         enable_section_cutoff, mcq_cutoff_percentage, coding_cutoff_percentage, mcq_cutoff_marks, coding_cutoff_marks, navigation_mode, submission_mode, skill_category,
         schedule_type, flexible_start, flexible_end
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid[], $11, $12, $13, FALSE, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26) RETURNING *`, [
-            name, description || '', examType, durationMinutes, cutoffPercentage || 50, allowedAttempts || 1, finalScheduleDate, finalCollegeId, finalDeptId, finalDeptIds, batchId || null, finalYear, windowOpenMinutes !== undefined ? windowOpenMinutes : 10, trainerId || null, enableFaceDetection !== false,
+            name, description || '', examType, durationMinutes, cutoffPercentage || 50, allowedAttempts || 1, finalScheduleDate, finalCollegeId, finalDeptId, finalDeptIds, finalBatchId, finalYear, windowOpenMinutes !== undefined ? windowOpenMinutes : 10, trainerId || null, enableFaceDetection !== false,
             enableSectionCutoff === true, mcqCutoffPercentage !== undefined && mcqCutoffPercentage !== null ? mcqCutoffPercentage : 50.00, codingCutoffPercentage !== undefined && codingCutoffPercentage !== null ? codingCutoffPercentage : 50.00, mcqCutoffMarks !== undefined && mcqCutoffMarks !== null ? mcqCutoffMarks : 0.00, codingCutoffMarks !== undefined && codingCutoffMarks !== null ? codingCutoffMarks : 0.00, req.body.navigationMode || req.body.navigation_mode || 'free',
             submissionModeValue, skillCategoryValue,
             scheduleTypeValue, flexibleStartValue, flexibleEndValue
@@ -429,7 +438,13 @@ app.get('/api/exams/:id', authenticate, requireRole('admin'), async (req, res) =
                  WHERE dept.id = ANY(COALESCE(e.department_ids, '{}'))),
                 d.name
               ) as department_name,
-              b.name as batch_name,
+              COALESCE(
+                (SELECT string_agg(b2.name, ', ')
+                 FROM exam_batches eb
+                 JOIN batches b2 ON b2.id = eb.batch_id
+                 WHERE eb.exam_id = e.id),
+                b.name
+              ) as batch_name,
               t.name as trainer_name
        FROM exams e
        LEFT JOIN colleges c ON e.college_id = c.id
@@ -479,9 +494,13 @@ app.put('/api/exams/:id', authenticate, requireRole('admin'), async (req, res) =
             return res.status(400).json({ error: 'Missing required parameters: name, examType, durationMinutes' });
         }
         const finalScheduleDate = scheduleDate ? new Date(scheduleDate).toISOString() : new Date().toISOString();
-        const finalCollegeId = isValidUuid(collegeId) ? collegeId : (isValidUuid(req.body.college_id) ? req.body.college_id : null);
+        const orgId = getOrgId(req);
+        const requestedCollegeId = isValidUuid(collegeId) ? collegeId : (isValidUuid(req.body.college_id) ? req.body.college_id : null);
+        const finalCollegeId = orgId || requestedCollegeId;
         const rawBatchId = batchId || req.body.batch_id;
-        const finalBatchId = isValidUuid(rawBatchId) ? rawBatchId : null;
+        const rawBatchIds = Array.isArray(req.body.batchIds) ? req.body.batchIds.filter((b) => isValidUuid(b)) : [];
+        const finalBatchId = isValidUuid(rawBatchId) ? rawBatchId : (rawBatchIds[0] || null);
+        const hasBatches = Boolean(finalBatchId) || rawBatchIds.length > 0;
         const rawTrainerId = trainerId || req.body.trainer_id;
         const finalTrainerId = isValidUuid(rawTrainerId) ? rawTrainerId : null;
         let finalDeptId = null;
@@ -489,16 +508,22 @@ app.put('/api/exams/:id', authenticate, requireRole('admin'), async (req, res) =
         let finalYear = null;
         const rawDeptId = departmentId || req.body.department_id;
         const rawDeptIds = departmentIds || req.body.department_ids;
-        if (finalCollegeId && !finalBatchId) {
-            if (isValidUuid(rawDeptId))
-                finalDeptId = rawDeptId;
-            if (Array.isArray(rawDeptIds)) {
-                finalDeptIds = rawDeptIds.filter((d) => isValidUuid(d));
+        if (!hasBatches) {
+            if (finalCollegeId) {
+                if (isValidUuid(rawDeptId))
+                    finalDeptId = rawDeptId;
+                if (Array.isArray(rawDeptIds)) {
+                    finalDeptIds = rawDeptIds.filter((d) => isValidUuid(d));
+                }
+                else if (finalDeptId) {
+                    finalDeptIds = [finalDeptId];
+                }
+                if (!finalDeptId && finalDeptIds.length > 0) {
+                    finalDeptId = finalDeptIds[0];
+                }
             }
-            else if (finalDeptId) {
-                finalDeptIds = [finalDeptId];
-            }
-            finalYear = year || req.body.year || null;
+            const rawYear = year !== undefined ? year : req.body.year;
+            finalYear = rawYear && String(rawYear).trim() !== '' ? String(rawYear).trim() : null;
         }
         const finalCutoffPct = cutoffPercentage !== undefined && cutoffPercentage !== null && String(cutoffPercentage).trim() !== '' ? parseFloat(String(cutoffPercentage)) : 50.00;
         const finalAllowedAttempts = allowedAttempts !== undefined && allowedAttempts !== null && String(allowedAttempts).trim() !== '' ? parseInt(String(allowedAttempts), 10) : 1;
@@ -650,21 +675,42 @@ app.post('/api/exams/:id/publish', authenticate, requireRole('admin'), async (re
         if (result.rows.length === 0)
             return res.status(404).json({ error: 'Exam not found' });
         const exam = result.rows[0];
-        // Find eligible students to notify (handles both batch-based and dept/year-based exams)
+        // Find eligible students to notify (supports All Colleges, All Departments, All Years, batches & exam_batches)
+        const batchCheck = await query('SELECT 1 FROM exam_batches WHERE exam_id = $1 LIMIT 1', [id]);
+        const isBatchScoped = Boolean(exam.batch_id) || batchCheck.rows.length > 0;
         let students;
-        if (exam.batch_id) {
-            // Batch-based exam: notify all students in this batch
-            students = await query(`SELECT email, full_name FROM users 
-         WHERE role = 'student' AND college_id = $1 AND batch_id = $2
-           AND status = 'active' AND email_verified = TRUE`, [exam.college_id, exam.batch_id]);
+        if (isBatchScoped) {
+            students = await query(`SELECT DISTINCT u.email, u.full_name FROM users u
+         WHERE u.role = 'student'
+           AND ($1::uuid IS NULL OR u.college_id = $1)
+           AND ($2::uuid IS NULL OR u.trainer_id = $2)
+           AND u.status = 'active' AND u.email_verified = TRUE
+           AND (
+             ($3::uuid IS NOT NULL AND (u.batch_id = $3 OR EXISTS (SELECT 1 FROM batch_students bs WHERE bs.batch_id = $3 AND bs.student_id = u.id)))
+             OR EXISTS (
+               SELECT 1 FROM exam_batches eb
+               WHERE eb.exam_id = $4
+                 AND (u.batch_id = eb.batch_id OR EXISTS (SELECT 1 FROM batch_students bs WHERE bs.batch_id = eb.batch_id AND bs.student_id = u.id))
+             )
+           )`, [exam.college_id || null, exam.trainer_id || null, exam.batch_id || null, id]);
         }
         else {
-            // Department/year-based exam: notify students matching department(s) and year
-            students = await query(`SELECT email, full_name FROM users 
-         WHERE role = 'student' AND college_id = $1 AND year = $2
-           AND (department_id = $3 OR department_id = ANY($4::uuid[]))
+            students = await query(`SELECT email, full_name FROM users
+         WHERE role = 'student'
+           AND ($1::uuid IS NULL OR college_id = $1)
+           AND (
+             ($3::uuid IS NULL AND COALESCE(cardinality($4::uuid[]), 0) = 0)
+             OR department_id = $3
+             OR department_id = ANY(COALESCE($4::uuid[], '{}'))
+           )
+           AND (
+             $2::text IS NULL
+             OR TRIM($2::text) = ''
+             OR LOWER(TRIM($2::text)) IN ('all', 'all years', 'all academic years')
+             OR LOWER(TRIM(COALESCE(year, ''))) = LOWER(TRIM($2::text))
+           )
            AND ($5::uuid IS NULL OR trainer_id = $5)
-           AND status = 'active' AND email_verified = TRUE`, [exam.college_id, exam.year, exam.department_id, exam.department_ids || [], exam.trainer_id || null]);
+           AND status = 'active' AND email_verified = TRUE`, [exam.college_id || null, exam.year || null, exam.department_id || null, exam.department_ids || [], exam.trainer_id || null]);
         }
         const notificationPayloads = students.rows.map(student => ({
             email: student.email,
@@ -702,15 +748,18 @@ app.get('/api/exams/templates/mcq', (req, res) => {
     res.setHeader('Content-Disposition', 'attachment; filename=mcq_template.csv');
     res.status(200).send(template);
 });
-// Helper function to parse a CSV line properly handling double quotes and embedded commas
-function parseCsvLine(line) {
-    const result = [];
+// Helper function to parse RFC-4180 CSV content properly handling double quotes,
+// escaped quotes (""), embedded commas, and multi-line cells (e.g. Python code in Excel)
+function parseCsvRecords(csvText) {
+    const normalized = (csvText || '').replace(/^\ufeff/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const rows = [];
+    let row = [];
     let current = '';
     let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-        const char = line[i];
+    for (let i = 0; i < normalized.length; i++) {
+        const char = normalized[i];
         if (char === '"') {
-            if (inQuotes && line[i + 1] === '"') {
+            if (inQuotes && normalized[i + 1] === '"') {
                 current += '"';
                 i++;
             }
@@ -719,15 +768,26 @@ function parseCsvLine(line) {
             }
         }
         else if (char === ',' && !inQuotes) {
-            result.push(current.trim());
+            row.push(current.trim());
+            current = '';
+        }
+        else if (char === '\n' && !inQuotes) {
+            row.push(current.trim());
+            if (row.some(cell => cell.length > 0)) {
+                rows.push(row);
+            }
+            row = [];
             current = '';
         }
         else {
             current += char;
         }
     }
-    result.push(current.trim());
-    return result;
+    row.push(current.trim());
+    if (row.some(cell => cell.length > 0)) {
+        rows.push(row);
+    }
+    return rows;
 }
 // Upload MCQ Questions (CSV)
 app.post('/api/exams/:id/mcq/import', authenticate, requireRole('admin'), async (req, res) => {
@@ -753,11 +813,10 @@ app.post('/api/exams/:id/mcq/import', authenticate, requireRole('admin'), async 
                 finalSectionId = newSect.rows[0].id;
             }
         }
-        const lines = csvContent.replace(/\r/g, '').split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
-        const dataRows = lines.slice(1);
+        const records = parseCsvRecords(csvContent);
+        const dataRows = records.slice(1);
         const validItems = [];
-        for (const row of dataRows) {
-            const parts = parseCsvLine(row);
+        for (const parts of dataRows) {
             if (parts.length < 8)
                 continue;
             const question = parts[0];
@@ -1374,15 +1433,45 @@ app.delete(['/api/exams/:id/coding/:codingId', '/api/coding/:codingId', '/api/ex
 // Active/Eligible exams
 app.get('/api/exams/student/active', authenticate, requireRole('student'), async (req, res) => {
     try {
-        const { college_id, department_id, year, batch_id, trainer_id, id: studentId } = req.user;
+        const studentId = req.user.id;
+        // Fetch latest profile fields from DB to avoid stale JWT claims after admin updates
+        const userRes = await query('SELECT college_id, department_id, year, batch_id, trainer_id FROM users WHERE id = $1', [studentId]);
+        const studentRow = userRes.rows[0] || req.user;
+        const { college_id, department_id, year, batch_id, trainer_id } = studentRow;
         const result = await query(`SELECT e.*,
               (SELECT COUNT(*) FROM exam_attempts ea WHERE ea.exam_id = e.id AND ea.student_id = $6) as attempts_made
        FROM exams e
-       WHERE e.college_id = $1
+       WHERE (e.college_id IS NULL OR e.college_id = $1)
          AND (
-           (e.batch_id IS NULL AND (e.department_id = $2 OR $2 = ANY(COALESCE(e.department_ids, '{}'))) AND e.year = $3)
-           OR (e.batch_id IS NOT NULL AND e.batch_id = $4)
-           OR (e.id IN (SELECT exam_id FROM exam_batches WHERE batch_id = $4))
+           (
+             e.batch_id IS NULL
+             AND NOT EXISTS (SELECT 1 FROM exam_batches eb WHERE eb.exam_id = e.id)
+             AND (
+               (e.department_id IS NULL AND COALESCE(cardinality(e.department_ids), 0) = 0)
+               OR e.department_id = $2
+               OR $2 = ANY(COALESCE(e.department_ids, '{}'))
+             )
+             AND (
+               e.year IS NULL
+               OR TRIM(e.year) = ''
+               OR LOWER(TRIM(e.year)) IN ('all', 'all years', 'all academic years')
+               OR LOWER(TRIM(COALESCE($3, ''))) = LOWER(TRIM(e.year))
+             )
+           )
+           OR (
+             e.batch_id IS NOT NULL
+             AND (
+               e.batch_id = $4
+               OR e.batch_id IN (SELECT batch_id FROM batch_students WHERE student_id = $6)
+             )
+           )
+           OR (
+             e.id IN (
+               SELECT eb.exam_id FROM exam_batches eb
+               WHERE eb.batch_id = $4
+                  OR eb.batch_id IN (SELECT batch_id FROM batch_students WHERE student_id = $6)
+             )
+           )
          )
          AND (e.trainer_id IS NULL OR e.trainer_id = $5)
          AND e.is_published = TRUE
@@ -1394,7 +1483,7 @@ app.get('/api/exams/student/active', authenticate, requireRole('student'), async
              AND (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') <= e.schedule_date + (GREATEST(COALESCE(e.window_open_minutes, 10), COALESCE(e.duration_minutes, 60)) * INTERVAL '1 minute')
            )
          )
-       ORDER BY e.schedule_date DESC`, [college_id, department_id, year, batch_id || null, trainer_id || null, studentId]);
+       ORDER BY e.schedule_date DESC`, [college_id || null, department_id || null, year || null, batch_id || null, trainer_id || null, studentId]);
         // Filters down active exams where they still have attempts left
         const eligible = result.rows.filter(row => parseInt(row.attempts_made) < parseInt(row.allowed_attempts));
         res.json(eligible);

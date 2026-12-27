@@ -602,6 +602,44 @@ app.get('/api/admin/students/template', (req, res) => {
   res.status(200).send(csvTemplate);
 });
 
+function parseCsvRecords(csvText: string, delimiter = ','): string[][] {
+  const normalized = (csvText || '').replace(/^\ufeff/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < normalized.length; i++) {
+    const char = normalized[i];
+    if (char === '"') {
+      if (inQuotes && normalized[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === delimiter && !inQuotes) {
+      row.push(current.trim());
+      current = '';
+    } else if (char === '\n' && !inQuotes) {
+      row.push(current.trim());
+      if (row.some(cell => cell.length > 0)) {
+        rows.push(row);
+      }
+      row = [];
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+
+  row.push(current.trim());
+  if (row.some(cell => cell.length > 0)) {
+    rows.push(row);
+  }
+  return rows;
+}
+
 // CSV/Excel Student Bulk Import
 app.post('/api/admin/students/import', authenticateAdmin, requireOrgAdmin, async (req: AuthenticatedRequest, res) => {
   try {
@@ -615,18 +653,14 @@ app.post('/api/admin/students/import', authenticateAdmin, requireOrgAdmin, async
       sanitizedContent = sanitizedContent.slice(1);
     }
 
-    const lines = sanitizedContent.split(/\r?\n/).map((l: string) => l.trim()).filter((l: string) => l.length > 0);
-    if (lines.length <= 1) {
+    const firstLine = sanitizedContent.split(/\r?\n/)[0] || '';
+    const delimiter = firstLine.includes(';') ? ';' : ',';
+    const records = parseCsvRecords(sanitizedContent, delimiter);
+    if (records.length <= 1) {
       return res.status(400).json({ error: 'No student data rows found' });
     }
 
-    let delimiter = ',';
-    if (lines[0].includes(';')) {
-      delimiter = ';';
-    }
-
-    const header = lines[0].split(delimiter).map((h: string) => h.trim().toLowerCase());
-    const dataRows = lines.slice(1);
+    const dataRows = records.slice(1);
 
     const importSummary = {
       success: 0,
@@ -649,8 +683,8 @@ app.post('/api/admin/students/import', authenticateAdmin, requireOrgAdmin, async
 
     const notificationPayloads: any[] = [];
 
-    for (const row of dataRows) {
-      const parts = row.split(delimiter).map((p: string) => p.trim());
+    for (const parts of dataRows) {
+      const row = parts.join(delimiter);
       if (parts.length < 7) {
         importSummary.failed++;
         importSummary.errors.push(`Row has missing fields: ${row}`);

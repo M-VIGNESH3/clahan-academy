@@ -3215,7 +3215,7 @@ export default function App() {
             departmentIds: formattedEx.departmentIds || [],
             batchId: formattedEx.batchId || '',
             trainerId: formattedEx.trainerId || '',
-            year: formattedEx.year || '1st Year',
+            year: formattedEx.year || 'All Years',
             enableFaceDetection: formattedEx.enableFaceDetection === true || formattedEx.enableFaceDetection === 'true' || formattedEx.enable_face_detection === true || formattedEx.enable_face_detection === 'true',
             enableSectionCutoff: formattedEx.enableSectionCutoff === true,
             mcqCutoffPercentage: formattedEx.mcqCutoffPercentage || 50,
@@ -4044,7 +4044,7 @@ export default function App() {
       batch_id: ex.batch_id || ex.batchId || '',
       trainerId: ex.trainer_id || ex.trainerId || '',
       trainer_id: ex.trainer_id || ex.trainerId || '',
-      year: ex.year || '1st Year',
+      year: ex.year || 'All Years',
       enableFaceDetection: faceDetectionValid,
       enable_face_detection: faceDetectionValid,
       enableSectionCutoff: ex.enable_section_cutoff === true || ex.enableSectionCutoff === true,
@@ -4099,7 +4099,7 @@ export default function App() {
       departmentIds: ex.department_ids || ex.departmentIds || (ex.department_id ? [ex.department_id] : []),
       batchId: ex.batch_id || ex.batchId || '',
       trainerId: ex.trainer_id || ex.trainerId || '',
-      year: ex.year || '1st Year',
+      year: ex.year || 'All Years',
       enableFaceDetection: ex.enable_face_detection === true || ex.enable_face_detection === 'true' || ex.enableFaceDetection === true || ex.enableFaceDetection === 'true',
       enableSectionCutoff: ex.enable_section_cutoff === true || ex.enableSectionCutoff === true,
       mcqCutoffPercentage: ex.mcq_cutoff_percentage !== undefined ? Number(ex.mcq_cutoff_percentage) : (ex.mcqCutoffPercentage !== undefined ? Number(ex.mcqCutoffPercentage) : 50),
@@ -9400,7 +9400,8 @@ export default function App() {
                           name: '', description: '', examType: 'both',
                           durationMinutes: 60, cutoffPercentage: 50, allowedAttempts: 1, scheduleDate: getLocalDatetimeString(),
                           windowOpenMinutes: 10,
-                          collegeId: '', departmentId: '', departmentIds: [], batchId: '', trainerId: '', year: '1st Year',
+                          collegeId: currentUser?.role === 'org_admin' ? (currentUser?.orgId || currentUser?.collegeId || '') : '',
+                          departmentId: '', departmentIds: [], batchId: '', trainerId: '', year: 'All Years',
                           enableFaceDetection: true,
                           enableSectionCutoff: false,
                           mcqCutoffPercentage: 50,
@@ -9569,8 +9570,8 @@ export default function App() {
                               <td className="uppercase font-semibold">{ex.exam_type}</td>
                               <td>{ex.duration_minutes} Mins / {ex.cutoff_percentage}%</td>
                               <td>
-                                <div className="truncate max-w-[120px]" title={ex.college_name}>{ex.college_name}</div>
-                                <div className="text-[10px] text-muted-foreground mt-0.5">{ex.batch_name ? `Batch: ${ex.batch_name}` : `${ex.department_name} - ${ex.year}`}</div>
+                                <div className="truncate max-w-[120px]" title={ex.college_name || 'All Colleges'}>{ex.college_name || 'All Colleges'}</div>
+                                <div className="text-[10px] text-muted-foreground mt-0.5">{ex.batch_name ? `Batch: ${ex.batch_name}` : `${ex.department_name || 'All Departments'} - ${ex.year || 'All Years'}`}</div>
                                 {(ex.trainer_name || ex.trainerName) && (
                                   <div className="text-[9px] text-indigo-500 font-bold mt-0.5">Trainer: {ex.trainer_name || ex.trainerName}</div>
                                 )}
